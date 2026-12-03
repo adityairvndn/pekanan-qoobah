@@ -1,0 +1,200 @@
+// Tes perilaku penting Pekanan Qoobah. Jalankan: npm test   (atau: node tests/test.js)
+// Memakai data contoh (dev/db_contoh.json, nama fiktif) dan waktu tiruan, jadi hasilnya selalu sama.
+// Grup A bertemu tiap Jumat 13.30 (MC, Tilawah 1, Tilawah 2, Kultum); Grup B tiap Senin (MC, Tilawah, Kultum).
+const fs = require('fs'), path = require('path');
+const { makeGas } = require('../dev/fakegas');
+
+const DATA = JSON.parse(fs.readFileSync(path.join(__dirname, '../dev/db_contoh.json'), 'utf8'));
+// Grup A di data contoh punya 12 anggota untuk 4 peran: tiap orang HARUS bertugas tepat tiap 3 pekan, tanpa ruang
+// sama sekali, jadi setiap penggantian pasti membuat seseorang bertugas berdekatan. Grup asli punya 16 anggota.
+// Untuk tes penggantian & keadilan setahun dipakai DATA16: Grup A + 4 anggota (masuk 2 Nov 2026) = 16 anggota.
+const DATA16 = JSON.parse(JSON.stringify(DATA));
+['Rahmat Hidayat', 'Teguh Santoso', 'Wahyu Prasetyo', 'Zainal Arifin'].forEach((n, i) => DATA16.Anggota.push(['M1' + String(i).padStart(2, '0'), 'A', n, 'Anggota', 'Aktif', 'D:2026-11-02', '', '']));
+const LINK = 'https://contoh.link/info';
+const CFG = { LINK_INFO: LINK, LINK_SPREADSHEET: '' };
+
+let lulus = 0, gagal = 0;
+function ok(cond, pesan) {
+  if (cond) { lulus++; console.log('  ✓ ' + pesan); }
+  else { gagal++; console.log('  ✗ ' + pesan); }
+}
+function bagian(judul) { console.log('\n' + judul); }
+function harus_gagal(fn) { try { fn(); return false; } catch (e) { return e.message || true; } }
+
+/** Sistem baru di atas data (default: data contoh) pada waktu tertentu (ISO UTC). */
+function sistem(waktu, data = DATA, config = CFG) { return makeGas(JSON.parse(JSON.stringify(data)), waktu, { config }); }
+/** Masuk sebagai akun (PIN tes 123456). PIN tersimpan di Script Properties tiruan, jadi diatur ulang tiap sistem baru. */
+function masuk(g, login = 'ketua_a') { g.tbl_('Pengguna').rows.forEach(u => g.pinSimpan_(u.login, '123456')); return g.apiLogin(login, '123456').token; }
+const pekan = (g, grup, tgl) => g.model_(grup).weeks.find(w => w.tgl === tgl);
+const petugas = (g, grup, tgl) => pekan(g, grup, tgl).tugas.map(t => t.pelaksana);
+const tambahHari = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+
+// ======================================================================
+bagian('Keamanan & akses');
+{
+  const g = sistem('2026-11-05T05:00:00Z');
+  const tk = masuk(g);
+  const baris = g.tbl_('Pengguna').rows.map(u => String(u.pin_hash) + String(u.salt)).join('');
+  ok(!/[A-Za-z0-9+/]{30,}/.test(baris), 'hash PIN tidak tersimpan di sheet Pengguna (yang bisa dilihat anggota)');
+  ok(harus_gagal(() => g.apiKelola('token-palsu', 'A')), 'tanpa login yang sah, data ketua tidak bisa diambil');
+  ok(harus_gagal(() => g.apiKelola(tk, 'B')), 'ketua Grup A tidak bisa membuka data Grup B');
+  const g2 = sistem('2026-11-05T05:00:00Z'); masuk(g2);
+  for (let i = 0; i < 5; i++) harus_gagal(() => g2.apiLogin('ketua_a', '000000'));
+  ok(/Terlalu banyak/.test(harus_gagal(() => g2.apiLogin('ketua_a', '123456'))), 'salah PIN 5 kali → akun dikunci sementara, PIN benar pun ditolak');
+  const sdm = masuk(g, 'sdm');
+  ok(g.apiKelola(sdm, 'A') && harus_gagal(() => g.apiUbahPetugas(sdm, 'A', '2026-11-13', 0, 'Imam Syafii', 'ubah')), 'SDM bisa melihat, tetapi tidak bisa mengubah jadwal');
+}
+
+// ======================================================================
+bagian('Jadwal ±1 bulan ke depan');
+{
+  const g = sistem('2026-11-05T05:00:00Z');
+  const M = g.model_('A');
+  ok(g.akhirTerjadwal_(M) <= tambahHari('2026-11-05', 28), 'petugas disusun paling jauh 4 pekan ke depan (sampai ' + g.akhirTerjadwal_(M) + ')');
+  ok(M.weeks.some(w => w.tgl >= '2027-10-01'), 'tanggal pertemuan tetap tersedia setahun ke depan (supaya bisa ditandai libur)');
+  const gs = sistem('2026-11-09T02:00:00Z'); // Senin, pemicu otomatis
+  gs.perpanjangJadwalOtomatis();
+  ok(gs.akhirTerjadwal_(gs.model_('A')) === '2026-12-04', 'perpanjangan Senin menambah jadwal sampai 4 pekan ke depan (4 Des)');
+  ok(gs.perpanjangJadwalOtomatis().length === 0, 'dijalankan dua kali: yang kedua tidak mengubah apa-apa');
+}
+
+// ======================================================================
+bagian('Ganti petugas mendadak (pengumuman Jumat sesudah acara + pengingat Kamis)');
+let simpanan; // dipakai bagian berikutnya
+{
+  const g = sistem('2026-11-05T05:00:00Z', DATA16); // Kamis 5 Nov, acara besok
+  const tk = masuk(g);
+  const sebelum6 = petugas(g, 'A', '2026-11-06'), sebelum13 = petugas(g, 'A', '2026-11-13');
+  const kand = g.kandidat_(g.model_('A'), '2026-11-06', 3);
+  ok(kand.length && kand[0].jarakPekan >= 2 && g.apiKandidat(tk, 'A', '2026-11-06', 3)[0].nama === kand[0].nama, 'saran pengganti teratas tidak bertugas berdekatan (' + kand[0].nama + ')');
+  const r = g.apiUbahPetugas(tk, 'A', '2026-11-06', 3, kand[0].nama, 'pengganti', 'D');
+  ok(petugas(g, 'A', '2026-11-06').slice(0, 3).join() === sebelum6.slice(0, 3).join() && petugas(g, 'A', '2026-11-06')[3] === kand[0].nama, 'hanya petugas yang berhalangan yang berganti');
+  ok(petugas(g, 'A', '2026-11-13').join() === sebelum13.join(), 'Jumat depan (13 Nov, diumumkan besok di acara) tidak diubah');
+  ok(r.perubahan.every(x => x.tgl >= '2026-11-20'), 'penyeimbangan jumlah tugas baru mulai 20 Nov (' + r.perubahan.length + ' tugas bergeser)');
+  ok(r.perubahan.length <= 8, 'yang bergeser sedikit saja (' + r.perubahan.length + ' tugas)');
+  ok(r.ralat && /besok/.test(r.ralat) && r.ralat.includes('menggantikan ' + sebelum6[3]) && r.ralat.endsWith('Informasi selengkapnya bisa cek di ' + LINK), 'teks ralat WA siap kirim, diakhiri link informasi');
+  const kw = g.apiKelola(tk, 'A').weeks.find(w => w.tgl === '2026-11-06');
+  ok(kw.tugas[3].alasan === 'D', 'alasan berhalangan (dinas) tersimpan untuk ketua');
+  ok(!('alasan' in g.apiPublik('A').weeks.find(w => w.tgl === '2026-11-06').tugas[3]), 'alasan (mis. sakit) tidak tampil di halaman anggota');
+
+  const gj = sistem('2026-11-06T01:00:00Z', g._dump()); const tj = masuk(gj); // Jumat pagi
+  const s13 = petugas(gj, 'A', '2026-11-13');
+  const r2 = gj.apiUbahPetugas(tj, 'A', '2026-11-06', 1, gj.apiKandidat(tj, 'A', '2026-11-06', 1)[0].nama, 'pengganti', 'S');
+  ok(/hari ini/.test(r2.ralat) && (r2.ralat.match(/🔄/g) || []).length === 2, 'Jumat pagi: ralat "hari ini" memuat kedua perubahan');
+  ok(petugas(gj, 'A', '2026-11-13').join() === s13.join(), 'Jumat: petugas 13 Nov (diumumkan hari ini) tidak diubah');
+
+  const gs = sistem('2026-11-07T03:00:00Z', gj._dump()); const ts = masuk(gs); // Sabtu
+  const a13 = petugas(gs, 'A', '2026-11-13');
+  const r3 = gs.apiUbahPetugas(ts, 'A', '2026-11-13', 2, gs.apiKandidat(ts, 'A', '2026-11-13', 2)[0].nama, 'pengganti', 'I');
+  ok(r3.ralat && r3.ralat.includes('*Jumat, 13 November 2026*'), 'Sabtu: ganti petugas Jumat depan (sudah diumumkan) → ada teks ralat');
+  ok(petugas(gs, 'A', '2026-11-13').every((n, i) => i === 2 || n === a13[i]), 'Sabtu: petugas lain 13 Nov tetap');
+  const r4 = gs.apiUbahPetugas(ts, 'A', '2026-11-27', 0, gs.apiKandidat(ts, 'A', '2026-11-27', 0)[0].nama, 'pengganti', 'I');
+  ok(!r4.ralat, 'ganti untuk pekan yang belum diumumkan: tidak perlu ralat');
+  const isi = pekan(gs, 'A', '2026-11-20').tugas.map(t => t.pelaksana).join();
+  const bebas = gs.model_('A').members.find(m => m.status === 'Aktif' && !isi.split(',').includes(m.nama)).nama;
+  const r5 = gs.apiUbahPetugas(ts, 'A', '2026-11-20', 0, bebas, 'ubah');
+  ok(!r5.perubahan || !r5.perubahan.length, 'tukar jadwal (mode ubah) tidak menyusun ulang pekan lain');
+  ok(pekan(gs, 'A', '2026-11-20').tugas.map(t => t.pelaksana).join() !== isi, 'tukar jadwal tersimpan');
+  simpanan = gs._dump();
+}
+
+// ======================================================================
+bagian('Anggota baru / keluar');
+{
+  const gm = sistem('2026-11-09T02:00:00Z'); gm.perpanjangJadwalOtomatis();
+  const g = sistem('2026-11-12T04:40:00Z', gm._dump()); const tk = masuk(g); // Kamis 12 Nov
+  const umum = () => ['2026-11-13', '2026-11-20'].map(d => petugas(g, 'A', d).join()).join('|');
+  const sb = umum();
+  const r = g.apiAnggota(tk, 'A', 'tambah', { nama: 'Anggota Baru', masuk: '2026-11-13' });
+  ok(r.ok && g.model_('A').members.some(m => m.nama === 'Anggota Baru' && m.status === 'Aktif'), 'anggota baru tersimpan');
+  ok(umum() === sb, 'tambah anggota hari Kamis: petugas 13 & 20 Nov yang sudah diumumkan tidak berubah');
+  let dump = g._dump();
+  for (let d = '2026-11-16'; d <= '2027-01-04'; d = tambahHari(d, 7)) { const gg = sistem(d + 'T02:00:00Z', dump); gg.perpanjangJadwalOtomatis(); dump = gg._dump(); }
+  const gz = sistem('2027-01-04T03:00:00Z', dump);
+  const tugasBaru = gz.model_('A').weeks.filter(w => w.tugas.some(t => t.pelaksana === 'Anggota Baru')).map(w => w.tgl);
+  ok(tugasBaru.length >= 1 && tugasBaru.length <= 4, 'anggota baru kebagian tugas bertahap, tidak ditumpuk (' + tugasBaru.join(', ') + ')');
+
+  const g2 = sistem('2026-11-12T04:40:00Z', gm._dump()); const t2 = masuk(g2);
+  const keluar = g2.model_('A').members.find(m => m.nama === petugas(g2, 'A', '2026-11-27')[0]);
+  g2.apiAnggota(t2, 'A', 'keluar', { id: keluar.id, tanggal: '2026-11-14', keterangan: 'resign' });
+  const masih = g2.model_('A').weeks.filter(w => w.tgl >= '2026-11-14' && w.tugas.some(t => t.pelaksana === keluar.nama));
+  ok(masih.length === 0, 'anggota yang keluar (' + keluar.nama + ') hilang dari semua jadwal sesudah tanggal keluar');
+}
+
+// ======================================================================
+bagian('Libur');
+{
+  const g = sistem('2026-11-12T04:40:00Z', simpanan); const tk = masuk(g);
+  const umum = () => ['2026-11-13', '2026-11-20'].map(d => petugas(g, 'A', d).join()).join('|');
+  const sb = umum();
+  g.apiLibur(tk, 'A', '2026-11-27', true, 'Libur kantor');
+  ok(pekan(g, 'A', '2026-11-27').libur && umum() === sb, 'meliburkan 27 Nov tidak mengubah jadwal yang sudah diumumkan');
+  g.apiLibur(tk, 'A', '2026-11-27', false, '');
+  ok(!pekan(g, 'A', '2026-11-27').libur && petugas(g, 'A', '2026-11-27').every(Boolean), 'batal libur: 27 Nov dapat petugas lagi');
+}
+
+// ======================================================================
+bagian('Pengumuman & tilawah');
+{
+  const g = sistem('2026-11-05T05:00:00Z');
+  const M = g.model_('A'), w = pekan(g, 'A', '2026-11-06');
+  const teks = g.teksPengumuman_(M, w);
+  ok(/🎤 \*MC\* : /.test(teks) && /📖 \*Tilawah\* : .+ & /.test(teks) && /🗣️ \*Kultum\* : /.test(teks), 'pengumuman memuat MC, kedua pembaca tilawah, dan kultum');
+  ok(/📋 \*Susunan Acara\*/.test(teks), 'pengumuman memuat susunan acara');
+  ok(teks.endsWith("Wassalamu'alaikum Warahmatullahi Wabarakatuh\n\nInformasi selengkapnya bisa cek di " + LINK), 'pengumuman diakhiri link informasi dari Config');
+  const g0 = sistem('2026-11-05T05:00:00Z', DATA, { LINK_INFO: '' });
+  ok(g0.teksPengumuman_(g0.model_('A'), pekan(g0, 'A', '2026-11-06')).endsWith('Wabarakatuh'), 'LINK_INFO kosong → tanpa footer');
+  const h = n => g.bacaanHalaman_(n).teks;
+  ok(h(1) === 'Al-Fatihah 1–7' && h(2) === 'Al-Baqarah 1–5' && h(60) === "Ali 'Imran 78–83" && h(604) === 'Al-Ikhlas 1 – An-Nas 6', 'bacaan 1 halaman mushaf benar (hal. 1, 2, 60, 604)');
+}
+
+// ======================================================================
+bagian('Setahun berjalan: tetap adil');
+{
+  // Tiap Senin jadwal diperpanjang; kadang Kamis/Jumat pagi ada yang berhalangan dan diganti saran teratas.
+  let seed = Number(process.env.SEED || 7);
+  const acak = n => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return Math.floor((((t ^ t >>> 14) >>> 0) / 4294967296) * n); };
+  let dump = JSON.parse(JSON.stringify(DATA16)), ganti = 0, umumBerubah = 0;
+  for (let senin = '2026-11-09'; senin <= '2027-10-25'; senin = tambahHari(senin, 7)) {
+    let g = sistem(senin + 'T02:00:00Z', dump); g.perpanjangJadwalOtomatis(); dump = g._dump();
+    for (const h of [3, 4]) {
+      if (acak(6) !== 0) continue;
+      const jum = tambahHari(senin, 4);
+      g = sistem(tambahHari(senin, h) + 'T01:00:00Z', dump); const tk = masuk(g);
+      const w = pekan(g, 'A', jum);
+      if (w && !w.libur && w.tugas[0].pelaksana) {
+        const depan = g.model_('A').weeks.filter(x => x.tgl > jum && x.tgl <= tambahHari(jum, 7)).map(x => x.tugas.map(t => t.pelaksana).join()).join('|');
+        const u = acak(4), c = g.apiKandidat(tk, 'A', jum, u);
+        if (c.length) { g.apiUbahPetugas(tk, 'A', jum, u, c[0].nama, 'pengganti', 'I'); ganti++; }
+        if (g.model_('A').weeks.filter(x => x.tgl > jum && x.tgl <= tambahHari(jum, 7)).map(x => x.tugas.map(t => t.pelaksana).join()).join('|') !== depan) umumBerubah++;
+      }
+      dump = g._dump();
+    }
+  }
+  const gz = sistem('2027-10-25T03:00:00Z', dump), MZ = gz.model_('A'), akhir = gz.akhirTerjadwal_(MZ);
+  const sejakAwal = MZ.members.filter(m => m.status === 'Aktif' && !m.masuk).map(m => m.nama);
+  const tot = {}, last = {}; let rapat = 0;
+  MZ.weeks.filter(w => !w.libur && w.tgl <= akhir).forEach(w => w.tugas.forEach(t => {
+    const n = t.pelaksana; if (!n) return; tot[n] = (tot[n] || 0) + 1;
+    if (last[n] && w.tgl > '2026-11-06' && (Date.parse(w.tgl) - Date.parse(last[n])) / 864e5 < 14) { rapat++; if (process.env.DEBUG) console.log('    rapat:', n, last[n], w.tgl, t.pengganti ? '(pengganti, asli ' + t.rencana + ')' : ''); }
+    last[n] = w.tgl;
+  }));
+  const v = sejakAwal.map(n => tot[n] || 0);
+  ok(umumBerubah === 0, 'setelah ' + ganti + ' kali ganti mendadak, jadwal Jumat depan yang sudah diumumkan tidak pernah berubah');
+  ok(Math.max(...v) - Math.min(...v) <= 2, 'jumlah tugas setahun tetap rata: ' + Math.min(...v) + '–' + Math.max(...v) + ' kali (termasuk giliran pengganti yang sudah dijadwalkan)');
+  ok(rapat === 0, 'tidak ada yang bertugas dua pekan berturut-turut');
+}
+
+// ======================================================================
+bagian('Penjaga kode');
+{
+  const idx = fs.readFileSync(path.join(__dirname, '../apps-script/Index.html'), 'utf8').split('\n');
+  const salah = [];
+  idx.forEach((l, i) => { if (/\bloading\(/.test(l)) for (let j = i; j < Math.min(i + 3, idx.length); j++) { const seg = j === i ? l.slice(l.indexOf('loading(')) : idx[j]; if (/\$\('#\w+'\)\.(value|checked)/.test(seg)) salah.push(i + 1); } });
+  ok(!salah.length, 'isian formulir dibaca SEBELUM layar berganti ke "memuat" (baris bermasalah: ' + (salah.join(', ') || '-') + ')');
+  const kode = fs.readFileSync(path.join(__dirname, '../apps-script/Code.gs'), 'utf8') + idx.join('\n');
+  ok(!/docs\.google\.com\/spreadsheets\/d\/[\w-]{20,}|s\.id\//.test(kode), 'tidak ada link pribadi di Code.gs/Index.html (taruh di apps-script/Config.gs)');
+}
+
+console.log('\n' + lulus + ' lulus, ' + gagal + ' gagal');
+process.exit(gagal ? 1 : 0);

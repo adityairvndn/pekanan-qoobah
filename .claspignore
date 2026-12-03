@@ -1,0 +1,6 @@
+# clasp push hanya mengirim isi apps-script/ (rootDir di .clasp.json).
+**/**
+!Code.gs
+!Config.gs
+!Index.html
+!appsscript.json

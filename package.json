@@ -1,0 +1,17 @@
+{
+  "name": "pekanan-qoobah",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Jadwal petugas & pencatatan pengajian pekanan (Google Sheets + Apps Script)",
+  "scripts": {
+    "test": "node tests/test.js",
+    "dev": "node dev/server.js",
+    "dev:live": "node dev/server.js _private/db_live.json",
+    "data:live": "python dev/xlsx_ke_json.py _private/Pekanan_Qoobah_Database.xlsx _private/db_live.json",
+    "contoh": "node dev/buat_contoh.js && python dev/buat_xlsx.py dev/db_contoh.json database/Pekanan_Database_Contoh.xlsx",
+    "push": "clasp push"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,11 @@
+# --- data & pengaturan pribadi: JANGAN di-commit ---
+apps-script/Config.gs
+_private/
+.clasp.json
+.clasprc.json
+
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+__pycache__/
