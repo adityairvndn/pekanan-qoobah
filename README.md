@@ -22,7 +22,7 @@ Dibangun di atas **Google Sheets + Google Apps Script**, jadi gratis, tidak perl
 
 **Untuk ketua grup** (login dengan PIN)
 - Jadwal disusun otomatis dan **adil**: semua kebagian sama banyak, termasuk ketua; jeda minimal ±3 pekan; peran dibagi merata
-- Isi kehadiran dengan sekali tekan per orang (Hadir / Izin / Sakit / Dinas / Alpa)
+- Isi kehadiran dengan sekali tekan per orang (Hadir / Izin / Sakit / Dinas / Cuti)
 - Tilawah **1 halaman mushaf per pertemuan** (mushaf Madinah 604 halaman), otomatis menyambung
 - Ada yang izin? Muncul **saran pengganti** paling adil beserta alasannya
 - Ganti petugas mendadak setelah pengumuman H-1? Langsung tersedia **teks ralat** untuk grup WA, dan alasan (izin/sakit/dinas) otomatis terisi di kehadiran

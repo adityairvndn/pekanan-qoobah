@@ -24,7 +24,7 @@ P = [
  ('Anggota — satu baris per orang. Kolom grup_id menunjuk ke id di sheet Grup. Jangan hapus baris; anggota keluar cukup Status = Nonaktif + tanggal keluar (bisa lewat halaman web).', None),
  ('Pekanan — satu baris per pertemuan per grup: libur, halaman tilawah, judul kultum, ustadz, materi. Diisi lewat halaman web. Tilawah 1 pertemuan = 1 halaman mushaf Madinah (604 halaman); kolom halaman cukup diisi di satu pertemuan sebagai patokan, pertemuan berikutnya otomatis halaman selanjutnya. Kolom sumber = "riwayat" untuk pertemuan sebelum sistem dipakai.', None),
  ('Tugas — petugas tiap pertemuan (rencana & pengganti). Disusun otomatis oleh script.', None),
- ('Absensi — satu baris per orang per pertemuan: H hadir, I izin, S sakit, D dinas, A tanpa kabar.', None),
+ ('Absensi — satu baris per orang per pertemuan: H hadir, I izin, S sakit, D dinas, C cuti.', None),
  ('Riwayat — tempat sementara data petugas lama (kolom nama = yang dijadwalkan, pengganti = yang benar-benar bertugas). Menu 🕌 Pekanan → Masukkan riwayat ke jadwal memindahkannya ke sheet Pekanan & Tugas.', None),
  ('Pengguna — akun yang boleh masuk: ADMIN (semua grup, ubah), SDM (semua grup, lihat saja), KETUA (grup_id miliknya, ubah). PIN diatur lewat menu, bukan diketik di sini.', None),
  ('Log — catatan otomatis siapa mengubah apa dan kapan.', None),

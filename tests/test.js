@@ -186,6 +186,67 @@ bagian('Setahun berjalan: tetap adil');
 }
 
 // ======================================================================
+bagian('Peran baru (Doa) mulai pertemuan terdekat');
+{
+  // Kamis 5 Nov (H-1): Doa ditambahkan ke peran Grup A (16 anggota). 6 & 13 Nov sudah diumumkan.
+  const data = JSON.parse(JSON.stringify(DATA16));
+  data.Grup.find(r => r[0] === 'A')[data.Grup[0].indexOf('peran')] = 'MC,Tilawah 1,Tilawah 2,Kultum,Doa';
+  const g = sistem('2026-11-05T05:00:00Z', data), tk = masuk(g);
+  const s6 = petugas(g, 'A', '2026-11-06'), s13 = petugas(g, 'A', '2026-11-13');
+  ok(s6.length === 5 && !s6[4] && s6.slice(0, 4).every(Boolean), 'peran Doa muncul di pertemuan besok, masih kosong');
+  const pilihan = g.apiKandidat(tk, 'A', '2026-11-06', 4)[0].nama; // yang tidak bertugas berdekatan, supaya cek "berturut-turut" di bawah adil
+  g.apiUbahPetugas(tk, 'A', '2026-11-06', 4, pilihan, 'ubah');
+  ok(petugas(g, 'A', '2026-11-06').join() === s6.slice(0, 4).concat(pilihan).join(), 'Doa besok diisi nama pilihan ketua, 4 petugas lain tetap');
+  ok(g.teksPengumuman_(g.model_('A'), pekan(g, 'A', '2026-11-06')).includes('🤲 *Doa* : ' + pilihan), 'pengumuman memuat 🤲 Doa');
+  g.apiUbahPetugas(tk, 'A', '2026-11-13', 4, g.apiKandidat(tk, 'A', '2026-11-13', 4)[0].nama, 'ubah');
+  const dari = g.dariAman_(g.model_('A'));
+  g.susunUlang_('A', dari, 'tes');
+  ok(petugas(g, 'A', '2026-11-13').slice(0, 4).join() === s13.slice(0, 4).join() && petugas(g, 'A', '2026-11-13')[4], '13 Nov (sudah diumumkan): 4 petugas lama tetap, Doa terisi');
+  const M = g.model_('A'), akhir = g.akhirTerjadwal_(M);
+  const baru = M.weeks.filter(w => !w.libur && w.tgl >= dari && w.tgl <= akhir);
+  ok(baru.length && baru.every(w => { const n = w.tugas.map(t => t.pelaksana); return n.every(Boolean) && new Set(n).size === 5; }), 'mulai ' + baru[0].tgl + ' tiap pertemuan 5 petugas berbeda');
+  ok(!g.apiTeksLaporan(tk, 'A', '2026-10-30').teks.includes('Doa'), 'laporan pekan sebelum ada Doa tidak menulis "Doa : -"');
+
+  // setahun ke depan: jatah pekan lalu tetap 4 tugas (bukan 5), jadi anggota lama tidak "berutang" tugas tambahan
+  let dump = g._dump();
+  for (let senin = '2026-11-09'; senin <= '2027-10-25'; senin = tambahHari(senin, 7)) { const gs = sistem(senin + 'T02:00:00Z', dump); gs.perpanjangJadwalOtomatis(); dump = gs._dump(); }
+  const gz = sistem('2027-10-25T03:00:00Z', dump), MZ = gz.model_('A'), az = gz.akhirTerjadwal_(MZ);
+  const jatah = {}, tot = {}, doa = {}, last = {}; let rapat = 0;
+  MZ.weeks.filter(w => !w.libur && w.tgl <= az).forEach(w => {
+    const akt = MZ.members.filter(m => gz.anggotaAktif_(m, w.tgl)), isi = w.tugas.filter(t => t.pelaksana).length;
+    akt.forEach(m => { jatah[m.nama] = (jatah[m.nama] || 0) + isi / akt.length; });
+    w.tugas.forEach((t, r) => {
+      const n = t.pelaksana; if (!n) return;
+      tot[n] = (tot[n] || 0) + 1; if (r === 4) doa[n] = (doa[n] || 0) + 1;
+      if (last[n] && (Date.parse(w.tgl) - Date.parse(last[n])) / 864e5 < 14) rapat++;
+      last[n] = w.tgl;
+    });
+  });
+  const aktif = MZ.members.filter(m => m.status === 'Aktif').map(m => m.nama);
+  const selisih = Math.max(...aktif.map(n => Math.abs((tot[n] || 0) - jatah[n])));
+  ok(selisih < 1, 'setahun dengan Doa: tugas tiap orang (termasuk anggota baru) sesuai jatahnya, selisih terbesar ' + selisih.toFixed(2));
+  const vd = aktif.map(n => doa[n] || 0);
+  ok(Math.max(...vd) - Math.min(...vd) <= 1, 'Doa bergilir merata: ' + Math.min(...vd) + '–' + Math.max(...vd) + ' kali per orang');
+  ok(rapat === 0, 'dengan 5 peran pun tidak ada yang bertugas dua pekan berturut-turut');
+}
+
+// ======================================================================
+bagian('Kehadiran: Cuti menggantikan Alpa');
+{
+  const g = sistem('2026-11-05T05:00:00Z'), tk = masuk(g);
+  const [m0, m1] = g.model_('A').members;
+  const absen = {}; g.model_('A').members.forEach(m => { absen[m.id] = m.id === m0.id ? 'C' : m.id === m1.id ? 'A' : 'H'; });
+  g.apiSimpanCatatan(tk, 'A', '2026-10-30', { absen });
+  const w = pekan(g, 'A', '2026-10-30');
+  ok(w.absen[m0.id] === 'C' && !w.absen[m1.id], 'Cuti tersimpan; kode Alpa (A) tidak diterima lagi');
+  ok(g.apiTeksLaporan(tk, 'A', '2026-10-30').teks.includes(m0.nama + ' — Cuti'), 'laporan SDM menulis "Cuti"');
+  ok(g.apiLaporan(tk, 'A', '2026-10').grups[0].anggota.find(a => a.nama === m0.nama).C === 1, 'laporan bulanan menghitung Cuti');
+  const c = g.apiKandidat(tk, 'A', '2026-11-20', 0)[0].nama;
+  g.apiUbahPetugas(tk, 'A', '2026-11-20', 0, c, 'pengganti', 'C');
+  ok(g.apiKelola(tk, 'A').weeks.find(x => x.tgl === '2026-11-20').tugas[0].alasan === 'C', 'Cuti bisa jadi alasan ganti petugas');
+}
+
+// ======================================================================
 bagian('Penjaga kode');
 {
   const idx = fs.readFileSync(path.join(__dirname, '../apps-script/Index.html'), 'utf8').split('\n');

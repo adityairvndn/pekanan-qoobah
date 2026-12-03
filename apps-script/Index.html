@@ -119,13 +119,13 @@
   .abstab{margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
   .abshead{display:flex;justify-content:space-between;padding:5px 10px;background:#F3F1EA;font-size:11px;font-weight:700;color:var(--muted)}
   .absrow2{display:flex;align-items:center;gap:8px;padding:7px 8px 7px 10px;border-top:1px solid #EEEBE3;background:#fff}
-  .absrow2.H{background:#F2F9F4} .absrow2.I,.absrow2.S,.absrow2.D{background:#FFF8EC} .absrow2.A{background:#FDF1F0}
+  .absrow2.H{background:#F2F9F4} .absrow2.I,.absrow2.S,.absrow2.D,.absrow2.C{background:#FFF8EC}
   .absrow2 .nm{flex:1;min-width:0;font-weight:700;font-size:13px;line-height:1.25;word-break:break-word}
   .absrow2 .rl{display:block;width:max-content;font-size:10px;font-weight:700;background:var(--blue-soft);color:var(--blue);border-radius:999px;padding:0 6px;margin-top:2px}
   .seg{display:flex;flex:none;border:1px solid var(--line);border-radius:999px;background:#fff;overflow:hidden}
   .seg button{border:0;background:none;padding:0 8px;height:32px;font-size:11.5px;font-weight:700;color:var(--muted);cursor:pointer;border-left:1px solid #EEEBE3}
   .seg button:first-child{border-left:0}
-  .seg button.on.H{background:#1E6B3D;color:#fff} .seg button.on.I,.seg button.on.S,.seg button.on.D{background:#B45309;color:#fff} .seg button.on.A{background:#A61B1B;color:#fff}
+  .seg button.on.H{background:#1E6B3D;color:#fff} .seg button.on.I,.seg button.on.S,.seg button.on.D,.seg button.on.C{background:#B45309;color:#fff}
   .seg button[disabled]{cursor:default}
   @media (max-width:370px){ .seg button{padding:0 6px;font-size:11px} }
   .acts2{display:flex;gap:6px;flex:none}
@@ -228,8 +228,8 @@ function tglHint(inp, out){
   if ($(inp)) { $(inp).addEventListener('input', f); $(inp).addEventListener('change', f); f(); }
 }
 function savebar(html){ const b = $('#savebar'); if (html) { b.innerHTML = html; b.classList.remove('hide'); } else { b.innerHTML = ''; b.classList.add('hide'); } }
-const KODE = [['','— belum diisi —'],['H','✅ Hadir'],['I','Izin'],['S','Sakit'],['D','Dinas luar / tugas kantor'],['A','❌ Tidak hadir tanpa kabar']];
-const KODE_TXT = {H:'Hadir', I:'Izin', S:'Sakit', D:'Dinas luar', A:'Tidak hadir tanpa kabar'};
+const KODE = [['','— belum diisi —'],['H','✅ Hadir'],['I','Izin'],['S','Sakit'],['D','Dinas luar / tugas kantor'],['C','Cuti']];
+const KODE_TXT = {H:'Hadir', I:'Izin', S:'Sakit', D:'Dinas luar', C:'Cuti'};
 const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 const hariKe = s => Math.round(Date.parse(s + 'T00:00:00Z') / 864e5);
@@ -498,13 +498,13 @@ function viewCatat(){
   if (w.tercatat || w.judul_kultum || w.materi_tema) h += '<div class="card ok-card"><div class="row"><div><b>✓ Catatan sudah tersimpan</b><div class="muted small">Kirim laporan pekanan ke SDM lewat WhatsApp.</div></div>'+
     '<button class="btn sm" id="cLap">📤 Laporan SDM</button></div></div>';
   const idOf = n => (K.anggota.find(m => m.nama === n) || {}).id;
-  const absenPetugas = ro ? [] : w.tugas.map((t, k) => ({ t, k, kode: w.absen[idOf(t.nama)] })).filter(x => x.t.nama && ['I','S','D','A'].indexOf(x.kode) >= 0);
+  const absenPetugas = ro ? [] : w.tugas.map((t, k) => ({ t, k, kode: w.absen[idOf(t.nama)] })).filter(x => x.t.nama && ['I','S','D','C'].indexOf(x.kode) >= 0);
   absenPetugas.forEach(x => {
     h += '<div class="card warn-box"><div style="font-weight:800;font-size:15px">⚠ '+esc(x.t.nama)+' (petugas '+esc(x.t.peran)+') tercatat: '+esc(KODE_TXT[x.kode])+'</div>'+
       '<div style="margin:6px 0 12px">Siapa yang menggantikannya? <span id="sug'+x.k+'" class="muted">mencari saran…</span></div>'+
       '<button class="btn amber" data-pk="'+x.k+'">Pilih pengganti</button></div>';
   });
-  h += '<div class="card"><h3>Petugas pertemuan ini</h3><div class="gridroles">'+w.tugas.map(t => '<div><span class="r">'+esc(t.peran)+'</span><span class="n">'+esc(t.nama)+'</span>'+(t.asli?'<div class="note small">menggantikan '+esc(t.asli)+'</div>':'')+'</div>').join('')+'</div></div>';
+  h += '<div class="card"><h3>Petugas pertemuan ini</h3><div class="gridroles">'+w.tugas.filter(t => t.nama).map(t => '<div><span class="r">'+esc(t.peran)+'</span><span class="n">'+esc(t.nama)+'</span>'+(t.asli?'<div class="note small">menggantikan '+esc(t.asli)+'</div>':'')+'</div>').join('')+'</div></div>';
   // 1 kehadiran
   const ALASAN = {}; w.tugas.forEach(t => { if (t.asli && t.alasan) ALASAN[idOf(t.asli)] = t.alasan; }); // yang digantikan: izin/sakit/dinas sudah diketahui
   const ABS = {}; aktif.forEach(m => { ABS[m.id] = w.absen[m.id] || ALASAN[m.id] || ''; });
@@ -539,7 +539,7 @@ function viewCatat(){
   $('#main').innerHTML = h;
   if (!ro) savebar('<button class="btn" id="cSave">💾 Simpan catatan ' + esc(tglPendek(w.tgl)) + '</button>');
   bindNav(list, viewCatat);
-  const PIL = [['H','Hadir'],['I','Izin'],['S','Sakit'],['D','Dinas'],['A','Alpa']];
+  const PIL = [['H','Hadir'],['I','Izin'],['S','Sakit'],['D','Dinas'],['C','Cuti']];
   function gambarAbsen(){
     $('#cGrid').innerHTML = '<div class="abshead"><span>Nama</span><span>Status</span></div>' + urutAbs.map(m => {
       const k = ABS[m.id], tg = w.tugas.find(t => t.nama === m.nama);
@@ -654,22 +654,23 @@ function pilihPengganti(w, k, setelah){
   setelah = setelah || viewGanti;
   openModal('<div class="loading"><div class="spin"></div>Mencari pengganti yang paling adil…</div>');
   api('apiKandidat', S.token, S.grup, w.tgl, k).then(list => {
-    let mode = 'pengganti', pilih = list.length ? list[0].nama : '', semua = false, sebab = 'I';
+    const kosong = !t.nama; // peran yang belum ada petugasnya (mis. Doa yang baru ditambah): langsung diisi, tanpa "berhalangan"
+    let mode = kosong ? 'ubah' : 'pengganti', pilih = list.length ? list[0].nama : '', semua = false, sebab = 'I';
     const alasan = c => '<ul style="margin:6px 0 0;padding-left:22px">'+c.alasan.map(a => '<li>'+esc(a)+'</li>').join('')+'</ul>';
     const draw = () => {
-      const top = list[0];
-      let h = '<h2>Ganti petugas '+esc(t.peran)+'</h2><div class="muted">'+esc(w.tanggal)+'<br>Petugas sekarang: <b>'+esc(t.nama)+'</b></div>';
+      const top = list[0], jenis = kosong ? 'PETUGAS' : 'PENGGANTI';
+      let h = '<h2>'+(kosong ? 'Isi' : 'Ganti')+' petugas '+esc(t.peran)+'</h2><div class="muted">'+esc(w.tanggal)+'<br>'+(kosong ? 'Belum ada petugasnya.' : 'Petugas sekarang: <b>'+esc(t.nama)+'</b>')+'</div>';
       if (!top) h += '<div class="err">Tidak ada anggota lain yang bisa dipilih.</div>';
       else {
         const c = list.find(x => x.nama === pilih) || top;
         h += '<div class="card" style="margin-top:10px;border:1.5px solid var(--green);background:var(--green-soft)">'+
-          '<div class="label">'+(c === top ? '⭐ SARAN PENGGANTI' : 'PENGGANTI YANG ANDA PILIH')+'</div>'+
+          '<div class="label">'+(c === top ? '⭐ SARAN '+jenis : jenis+' YANG ANDA PILIH')+'</div>'+
           '<div style="font-size:20px;font-weight:800">'+esc(c.nama)+'</div><div class="small">'+alasan(c)+'</div></div>'+
-          '<label style="margin-top:4px">Apakah '+esc(t.nama)+' berhalangan?</label>'+
-          '<button class="choice'+(mode==='pengganti'?' on':'')+'" data-m="pengganti"><span class="t">'+(mode==='pengganti'?'🔘':'⚪')+' Ya, berhalangan</span><span class="d">Izin, sakit, atau dinas. '+esc(c.nama)+' dihitung sudah bertugas. Jumlah tugas langsung diseimbangkan lagi mulai jadwal yang belum diumumkan. Jadwal yang sudah diumumkan tidak diubah.</span></button>'+
+          (kosong ? '' : '<label style="margin-top:4px">Apakah '+esc(t.nama)+' berhalangan?</label>'+
+          '<button class="choice'+(mode==='pengganti'?' on':'')+'" data-m="pengganti"><span class="t">'+(mode==='pengganti'?'🔘':'⚪')+' Ya, berhalangan</span><span class="d">Izin, sakit, dinas, atau cuti. '+esc(c.nama)+' dihitung sudah bertugas. Jumlah tugas langsung diseimbangkan lagi mulai jadwal yang belum diumumkan. Jadwal yang sudah diumumkan tidak diubah.</span></button>'+
           (mode === 'pengganti' ? '<div class="small muted" style="margin:2px 2px 4px">Alasan '+esc(t.nama)+' (otomatis terisi di kehadiran):</div><div class="seg" style="margin-bottom:8px">'+
-            [['I','Izin'],['S','Sakit'],['D','Dinas']].map(a => '<button type="button" class="'+(sebab===a[0]?'on ':'')+a[0]+'" data-a="'+a[0]+'">'+a[1]+'</button>').join('')+'</div>' : '')+
-          '<button class="choice'+(mode==='ubah'?' on':'')+'" data-m="ubah"><span class="t">'+(mode==='ubah'?'🔘':'⚪')+' Tidak, hanya tukar jadwal</span><span class="d">Sudah sepakat bertukar. Jadwal lain tidak diubah.</span></button>'+
+            [['I','Izin'],['S','Sakit'],['D','Dinas'],['C','Cuti']].map(a => '<button type="button" class="'+(sebab===a[0]?'on ':'')+a[0]+'" data-a="'+a[0]+'">'+a[1]+'</button>').join('')+'</div>' : '')+
+          '<button class="choice'+(mode==='ubah'?' on':'')+'" data-m="ubah"><span class="t">'+(mode==='ubah'?'🔘':'⚪')+' Tidak, hanya tukar jadwal</span><span class="d">Sudah sepakat bertukar. Jadwal lain tidak diubah.</span></button>')+
           '<div style="height:4px"></div><button class="btn" id="pOk">✓ Simpan: '+esc(c.nama)+' jadi '+esc(t.peran)+'</button>';
         h += '<button class="btn light" id="pAll">'+(semua ? 'Tutup daftar ▴' : 'Pilih orang lain ▾')+'</button>';
         if (semua) h += '<div style="margin-top:12px"><div class="hint" style="margin:0 0 8px">Diurutkan dari: paling jauh dari tugasnya sendiri, lalu jumlah tugas paling sedikit dibanding jatahnya, lalu paling jarang jadi '+esc(t.peran)+'.</div>'+list.map((x, i) => '<button class="choice'+(x.nama===pilih?' on':'')+'" data-n="'+esc(x.nama)+'"><span class="t">'+(x.nama===pilih?'🔘':'⚪')+' '+esc(x.nama)+
@@ -879,8 +880,8 @@ function renderLaporan(d){
       '<div class="muted small">Setiap hari '+esc(g.grup.hari)+' jam '+esc(g.grup.jam)+' · dibuat '+esc(d.dibuat)+' oleh '+esc(d.oleh)+'</div>'+
       '<div class="scroll"><table class="rep" style="margin-top:10px"><tr><th>Pertemuan terjadwal</th><th>Sudah berjalan</th><th>Libur</th><th>Rata-rata hadir</th><th>Petugas diganti</th></tr>'+
       '<tr><td>'+r.pekanan+'</td><td>'+r.terlaksana+'</td><td>'+r.libur+'</td><td>'+(r.rataHadir == null ? '-' : r.rataHadir+' orang')+'</td><td>'+r.penggantian+' kali</td></tr></table></div>'+
-      '<h3 style="margin-top:10px">Kehadiran & tugas anggota</h3><div class="scroll"><table class="rep"><tr><th>Nama</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Dinas</th><th>Tanpa kabar</th><th>% hadir</th><th>Bertugas</th><th>Catatan</th></tr>'+
-      g.anggota.map(a => '<tr><td class="l">'+esc(a.nama)+(a.jabatan==='Ketua'?' (Ketua)':'')+'</td><td>'+a.H+'</td><td>'+a.I+'</td><td>'+a.S+'</td><td>'+a.D+'</td><td'+(a.A?' style="color:#A61B1B;font-weight:800"':'')+'>'+a.A+'</td><td>'+(a.persen==null?'-':a.persen+'%')+'</td><td>'+a.tugas+'x</td><td class="l">'+esc(a.catatan)+'</td></tr>').join('')+
+      '<h3 style="margin-top:10px">Kehadiran & tugas anggota</h3><div class="scroll"><table class="rep"><tr><th>Nama</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Dinas</th><th>Cuti</th><th>% hadir</th><th>Bertugas</th><th>Catatan</th></tr>'+
+      g.anggota.map(a => '<tr><td class="l">'+esc(a.nama)+(a.jabatan==='Ketua'?' (Ketua)':'')+'</td><td>'+a.H+'</td><td>'+a.I+'</td><td>'+a.S+'</td><td>'+a.D+'</td><td>'+a.C+'</td><td>'+(a.persen==null?'-':a.persen+'%')+'</td><td>'+a.tugas+'x</td><td class="l">'+esc(a.catatan)+'</td></tr>').join('')+
       '</table></div><h3 style="margin-top:10px">Rincian acara</h3><div class="scroll"><table class="rep"><tr><th>Tanggal</th><th>Petugas</th><th>Tilawah</th><th>Kultum</th><th>Materi ustadz</th><th>Hadir</th></tr>'+
       g.kegiatan.map(w => w.libur ? '<tr><td class="l">'+esc(w.tanggal)+'</td><td class="l" colspan="5">LIBUR '+esc(w.keterangan)+'</td></tr>' :
         '<tr><td class="l">'+esc(w.tanggal)+'</td><td class="l">'+w.tugas.map(t => esc(t.peran)+': '+esc(t.nama)).join('<br>')+'</td>'+

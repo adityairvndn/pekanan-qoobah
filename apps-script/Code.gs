@@ -37,7 +37,7 @@ const HEAD = {
   Log: ['waktu', 'oleh', 'aksi', 'grup_id', 'tanggal', 'detail'],
   Ustadz: ['id', 'nama', 'aktif', 'keterangan'],
 };
-const KODE = ['H', 'I', 'S', 'D', 'A'];
+const KODE = ['H', 'I', 'S', 'D', 'C']; // hadir, izin, sakit, dinas, cuti
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const SURAT = [["Al-Fatihah",7],["Al-Baqarah",286],["Ali 'Imran",200],["An-Nisa'",176],["Al-Ma'idah",120],["Al-An'am",165],["Al-A'raf",206],["Al-Anfal",75],["At-Taubah",129],["Yunus",109],["Hud",123],["Yusuf",111],["Ar-Ra'd",43],["Ibrahim",52],["Al-Hijr",99],["An-Nahl",128],["Al-Isra'",111],["Al-Kahf",110],["Maryam",98],["Taha",135],["Al-Anbiya'",112],["Al-Hajj",78],["Al-Mu'minun",118],["An-Nur",64],["Al-Furqan",77],["Asy-Syu'ara'",227],["An-Naml",93],["Al-Qasas",88],["Al-'Ankabut",69],["Ar-Rum",60],["Luqman",34],["As-Sajdah",30],["Al-Ahzab",73],["Saba'",54],["Fatir",45],["Yasin",83],["As-Saffat",182],["Sad",88],["Az-Zumar",75],["Gafir",85],["Fussilat",54],["Asy-Syura",53],["Az-Zukhruf",89],["Ad-Dukhan",59],["Al-Jasiyah",37],["Al-Ahqaf",35],["Muhammad",38],["Al-Fath",29],["Al-Hujurat",18],["Qaf",45],["Az-Zariyat",60],["At-Tur",49],["An-Najm",62],["Al-Qamar",55],["Ar-Rahman",78],["Al-Waqi'ah",96],["Al-Hadid",29],["Al-Mujadalah",22],["Al-Hasyr",24],["Al-Mumtahanah",13],["As-Saff",14],["Al-Jumu'ah",11],["Al-Munafiqun",11],["At-Tagabun",18],["At-Talaq",12],["At-Tahrim",12],["Al-Mulk",30],["Al-Qalam",52],["Al-Haqqah",52],["Al-Ma'arij",44],["Nuh",28],["Al-Jinn",28],["Al-Muzzammil",20],["Al-Muddassir",56],["Al-Qiyamah",40],["Al-Insan",31],["Al-Mursalat",50],["An-Naba'",40],["An-Nazi'at",46],["'Abasa",42],["At-Takwir",29],["Al-Infitar",19],["Al-Mutaffifin",36],["Al-Insyiqaq",25],["Al-Buruj",22],["At-Tariq",17],["Al-A'la",19],["Al-Gasyiyah",26],["Al-Fajr",30],["Al-Balad",20],["Asy-Syams",15],["Al-Lail",21],["Ad-Duha",11],["Asy-Syarh",8],["At-Tin",8],["Al-'Alaq",19],["Al-Qadr",5],["Al-Bayyinah",8],["Az-Zalzalah",8],["Al-'Adiyat",11],["Al-Qari'ah",11],["At-Takasur",8],["Al-'Asr",3],["Al-Humazah",9],["Al-Fil",5],["Quraisy",4],["Al-Ma'un",7],["Al-Kausar",3],["Al-Kafirun",6],["An-Nasr",3],["Al-Lahab",5],["Al-Ikhlas",4],["Al-Falaq",5],["An-Nas",6]];
@@ -207,7 +207,7 @@ function rekap_(M, sampai) {
   const r = {};
   M.members.forEach(m => {
     r[m.nama.toLowerCase()] = { id: m.id, nama: m.nama, jabatan: m.jabatan, status: m.status, total: 0, sudah: 0,
-      perPeran: M.roles.map(() => 0), digantikan: 0, menggantikan: 0, H: 0, I: 0, S: 0, D: 0, A: 0, terakhir: '', berikut: '' };
+      perPeran: M.roles.map(() => 0), digantikan: 0, menggantikan: 0, H: 0, I: 0, S: 0, D: 0, C: 0, terakhir: '', berikut: '' };
   });
   const cari = n => r[str_(n).toLowerCase()];
   M.weeks.forEach(w => {
@@ -226,7 +226,7 @@ function rekap_(M, sampai) {
     const x = r[m.nama.toLowerCase()];
     x.saldoAwal = (M.saldoAwal && M.saldoAwal[m.nama.toLowerCase()]) || 0;
     x.sisa = x.total - x.sudah; x.saldo = x.menggantikan - x.digantikan;
-    const n = x.H + x.I + x.S + x.D + x.A; x.persen = n ? Math.round(x.H / n * 100) : null;
+    const n = x.H + x.I + x.S + x.D + x.C; x.persen = n ? Math.round(x.H / n * 100) : null;
     return x;
   });
 }
@@ -258,11 +258,13 @@ function susunCore_(weeks, members, seed, k) {
   // Jatah adil tiap orang selama seluruh periode (F) dikurangi tugas yang sudah pasti (pekan lalu, pekan terkunci,
   // pekan yang sudah ada penggantinya). Sisanya dibagi rata ke pekan yang masih disusun, sehingga yang dulu
   // kurang/lebih bertugas dikejar pelan-pelan, bukan ditumpuk di pekan-pekan terdekat.
+  // Pekan tetap dihitung sebanyak tugas yang benar-benar terisi: pekan sebelum ada peran baru (mis. Doa) tetap 4 tugas, bukan 5.
   const F = {}, tetap = {}, Q = {};
   weeks.forEach(w => {
     if (w.libur) return;
     const act = members.filter(m => anggotaAktif_(m, w.tgl)).map(m => m.nama);
-    act.forEach(n => { F[n] = (F[n] || 0) + k / act.length; if (!w.fixed) Q[n] = (Q[n] || 0) + k / act.length; });
+    const slot = w.fixed ? w.fixed.filter(Boolean).length : k;
+    act.forEach(n => { F[n] = (F[n] || 0) + slot / act.length; if (!w.fixed) Q[n] = (Q[n] || 0) + k / act.length; });
     if (w.fixed) w.fixed.forEach(n => { if (st[n]) tetap[n] = (tetap[n] || 0) + 1; });
   });
   Object.keys(st).forEach(n => {
@@ -502,16 +504,16 @@ function kandidat_(M, tgl, urut) {
   const i = M.weeks.findIndex(w => w.tgl === tgl);
   if (i < 0) throw new Error('Pekan tidak ditemukan.');
   const w = M.weeks[i];
-  const k = M.roles.length;
   urut = (urut === undefined || urut === null || urut === '') ? -1 : Number(urut);
   const d0 = hariKe_(tgl);
-  // jatah adil tiap orang sejak masuk grup sampai ujung jadwal
+  // jatah adil tiap orang sejak masuk grup sampai ujung jadwal (tiap pekan: tugas yang terisi ÷ anggota aktif)
   const jatah = {}, peranN = {};
   M.members.forEach(m => { jatah[m.id] = 0; peranN[m.id] = 0; });
   M.weeks.forEach(wk => {
-    if (wk.libur || !wk.tugas.some(t => t.pelaksana)) return; // pekan yang petugasnya belum disusun tidak dihitung
+    const isi = wk.tugas.filter(t => t.pelaksana).length;
+    if (wk.libur || !isi) return; // pekan yang petugasnya belum disusun tidak dihitung
     const akt = M.members.filter(m => anggotaAktif_(m, wk.tgl));
-    akt.forEach(m => { jatah[m.id] += k / akt.length; });
+    akt.forEach(m => { jatah[m.id] += isi / akt.length; });
     if (urut >= 0) { const t = wk.tugas[urut]; const m = t && M.members.find(x => sama_(x.nama, t.pelaksana)); if (m) peranN[m.id]++; }
   });
   const rek = rekap_(M);
@@ -557,7 +559,7 @@ function susunanList_(teks) {
   const bernomor = baris.filter(x => /^\d+\s*[.)]/.test(x));
   return (bernomor.length ? bernomor : baris).map(x => x.replace(/^\d+\s*[.)]\s*/, ''));
 }
-const IKON_PERAN_ = { MC: '🎤', TILAWAH: '📖', KULTUM: '🗣️' };
+const IKON_PERAN_ = { MC: '🎤', TILAWAH: '📖', KULTUM: '🗣️', DOA: '🤲' };
 /** Satu pesan WhatsApp untuk grup ngaji (dikirim H-1): petugas + bacaan tilawah + susunan acara. */
 function teksPengumuman_(M, w) {
   const urutan = [], grp = {};
@@ -830,12 +832,12 @@ function apiUbahPetugas(token, grupId, tgl, urut, nama, mode, alasan) {
       p.kunci = 'Ya'; simpanBaris_(tp, p);
     } else {
       row.pengganti = (nama && !sama_(nama, row.rencana)) ? nama : '';
-      row.alasan = row.pengganti && ['I', 'S', 'D'].indexOf(str_(alasan).toUpperCase()) >= 0 ? str_(alasan).toUpperCase() : '';
+      row.alasan = row.pengganti && ['I', 'S', 'D', 'C'].indexOf(str_(alasan).toUpperCase()) >= 0 ? str_(alasan).toUpperCase() : '';
     }
     simpanBaris_(tt, row);
     hapusCache_(grupId);
     catatLog_(s.login, mode === 'ubah' ? 'Ubah jadwal' : (row.pengganti ? 'Pengganti' : 'Batal pengganti'), grupId, tgl,
-      t.peran + ': ' + (sebelum || '-') + ' → ' + (row.pengganti || row.rencana || '-') + (row.alasan ? ' (' + ({ I: 'izin', S: 'sakit', D: 'dinas' })[row.alasan] + ')' : ''));
+      t.peran + ': ' + (sebelum || '-') + ' → ' + (row.pengganti || row.rencana || '-') + (row.alasan ? ' (' + ({ I: 'izin', S: 'sakit', D: 'dinas', C: 'cuti' })[row.alasan] + ')' : ''));
     return { ok: true };
   });
   // petugas pertemuan ini sudah diumumkan (Jumat sebelumnya / H-1) → siapkan teks ralat singkat untuk grup
@@ -1080,7 +1082,7 @@ function apiTeks(token, grupId, tgl) {
  * Laporan pekanan untuk SDM (teks WhatsApp) — dikirim ketua setelah acara selesai.
  * Berisi petugas, bacaan tilawah, kultum, materi ustadz, dan daftar hadir / tidak hadir.
  */
-const ALASAN_ = { I: 'Izin', S: 'Sakit', D: 'Dinas luar', A: 'Tanpa keterangan' };
+const ALASAN_ = { I: 'Izin', S: 'Sakit', D: 'Dinas luar', C: 'Cuti' };
 function teksLaporan_(M, w, pelapor) {
   const L = ['*LAPORAN ' + M.grup.nama_pengumuman.toUpperCase() + '*', tglPanjang_(w.tgl) + (M.grup.jam ? ' · ' + M.grup.jam : ''), ''];
   if (w.libur) { L.push('Pekanan diliburkan' + (w.keterangan ? ': ' + w.keterangan : '') + '.'); return L.join('\n'); }
@@ -1088,9 +1090,10 @@ function teksLaporan_(M, w, pelapor) {
   // petugas (Tilawah 1 & 2 digabung seperti pengumuman)
   const urutan = [], grp = {};
   w.tugas.forEach(t => {
+    if (!t.pelaksana) return; // peran yang belum ada di pekan itu (mis. Doa sebelum dimulai)
     const base = t.peran.replace(/\s*\d+$/, '').trim();
     if (!grp[base]) { grp[base] = []; urutan.push(base); }
-    grp[base].push((t.pelaksana || '-') + (t.pengganti ? ' (menggantikan ' + t.rencana + ')' : ''));
+    grp[base].push(t.pelaksana + (t.pengganti ? ' (menggantikan ' + t.rencana + ')' : ''));
   });
   L.push('*Petugas*');
   let no = 0;
@@ -1159,17 +1162,16 @@ function apiLaporan(token, grupId, bulan) {
     const ws = M.weeks.filter(w => w.tgl >= awal && w.tgl <= akhir);
     const terlaksana = ws.filter(w => !w.libur && w.tgl <= today);
     const anggota = M.members.filter(mb => ws.some(w => anggotaAktif_(mb, w.tgl))).map(mb => {
-      const c = { H: 0, I: 0, S: 0, D: 0, A: 0 };
+      const c = { H: 0, I: 0, S: 0, D: 0, C: 0 };
       ws.forEach(w => { const k = w.absen[mb.id]; if (c[k] !== undefined) c[k]++; });
-      const n = c.H + c.I + c.S + c.D + c.A;
+      const n = c.H + c.I + c.S + c.D + c.C;
       let tugas = 0, digantikan = 0;
       terlaksana.forEach(w => w.tugas.forEach(t => { if (sama_(t.pelaksana, mb.nama)) tugas++; if (t.pengganti && sama_(t.rencana, mb.nama)) digantikan++; }));
       const cat = [];
-      if (c.A) cat.push('Alpa ' + c.A + 'x');
       if (n && c.H / n < 0.75) cat.push('Kehadiran di bawah 75%');
       if (digantikan) cat.push('Digantikan ' + digantikan + 'x');
       if (mb.status === 'Nonaktif') cat.push('Nonaktif' + (mb.keterangan ? ' (' + mb.keterangan + ')' : ''));
-      return { nama: mb.nama, jabatan: mb.jabatan, status: mb.status, H: c.H, I: c.I, S: c.S, D: c.D, A: c.A,
+      return { nama: mb.nama, jabatan: mb.jabatan, status: mb.status, H: c.H, I: c.I, S: c.S, D: c.D, C: c.C,
         persen: n ? Math.round(c.H / n * 100) : null, tugas, digantikan, catatan: cat.join('; ') };
     });
     const hadirList = terlaksana.map(w => Object.keys(w.absen).filter(k => w.absen[k] === 'H').length).filter(x => x > 0);

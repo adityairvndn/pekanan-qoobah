@@ -1,7 +1,7 @@
 # Pekanan Qoobah
 
 Aplikasi jadwal petugas & pencatatan pengajian pekanan kantor (Qoobah). Pemilik & ketua Grup A: pemilik repo.
-Grup A: Jumat 13.30 WIB, ±16 anggota, 4 peran per pertemuan: MC, Tilawah 1, Tilawah 2, Kultum.
+Grup A: Jumat 13.30 WIB, ±16 anggota, 5 peran per pertemuan: MC, Tilawah 1, Tilawah 2, Kultum, Doa (Doa mulai 4 Des 2026).
 Sudah dipakai sungguhan sejak Nov 2026; anggota membuka link web dari HP, ketua mengumumkan lewat grup WhatsApp.
 
 Bahasa: UI, pesan, komentar kode, dan jawaban ke pemilik dalam **Bahasa Indonesia** santai-rapi.
@@ -38,9 +38,11 @@ Bahasa: UI, pesan, komentar kode, dan jawaban ke pemilik dalam **Bahasa Indonesi
 **Adil**
 - Semua kebagian tugas sama banyak, **termasuk ketua**. Jatah dihitung sejak tanggal masuk: tiap pekan, slot ÷ jumlah anggota aktif.
 - Tugas yang sudah pasti (pekan lalu, pekan dikunci, pekan yang ada penggantinya) dikurangkan dari jatah; sisanya disebar merata ke pekan yang masih disusun → yang tertinggal dikejar pelan-pelan, bukan ditumpuk.
+- Jatah pekan yang sudah pasti = tugas yang benar-benar terisi ÷ anggota aktif (pekan sebelum ada Doa tetap 4 tugas, bukan 5). Sama di `susunCore_` dan `kandidat_`.
+- Peran baru: tambah di ujung kolom `peran` sheet Grup → isi slot kosong pekan yang sudah diumumkan lewat Ganti Petugas ("Isi petugas", mode `ubah`) → Susun ulang mulai `dariAman_()`. Slot kosong di pekan yang sudah diumumkan tidak diisi otomatis.
 - `susunCore_`: target `E` ditambah **sebelum** memilih (pernah jadi bug), pilih berdasarkan `t − E`, jeda minimal 21 hari (cadangan 14), peran digilir lewat biaya permutasi. `APP.STABIL` (0.6): bila sama-sama adil, petugas yang sudah terjadwal dipertahankan → perubahan sedikit.
 - Yang menggantikan dihitung sudah bertugas; yang digantikan dapat giliran lagi (otomatis lewat penyeimbangan, bukan "utang").
-- Batas matematis: jeda 3 pekan butuh anggota aktif > 3 × jumlah peran. 12 anggota / 4 peran = tanpa ruang (pengganti pasti berdekatan); 16 anggota (grup asli) aman.
+- Batas matematis: jeda 3 pekan butuh anggota aktif > 3 × jumlah peran. 12 anggota / 4 peran = tanpa ruang (pengganti pasti berdekatan); 16 anggota / 4 peran aman. 16 anggota / 5 peran (sejak Doa) nyaris tanpa ruang: jeda tetap 3 pekan, tetapi yang tertinggal mengejar sangat pelan. Des 2026: opsi "yang tertinggal boleh jeda 2 pekan" sudah disimulasikan dan **ditolak pemilik** (yang tertinggal biasanya karena sering dinas; jadwal rapat malah sering diganti lagi). Jangan usulkan lagi tanpa alasan baru.
 
 **Jadwal ±1 bulan** (`APP.PEKAN_KE_DEPAN = 4`)
 - Petugas hanya disusun 4 pekan ke depan; tanggal pertemuan (sheet `Pekanan`) tersedia 52 pekan agar bisa ditandai libur.
@@ -52,8 +54,9 @@ Bahasa: UI, pesan, komentar kode, dan jawaban ke pemilik dalam **Bahasa Indonesi
 - Penggantian, libur, tambah/keluar anggota → susun ulang mulai `dariAman_()`. Pengecualian: anggota yang keluar padahal tercantum di pekan yang sudah diumumkan → posisinya saja diganti.
 - Bila petugas pekan yang sudah diumumkan berganti → `res.ralat` berisi teks "📢 PERUBAHAN PETUGAS" siap kirim ke grup WA.
 
-**Ganti petugas** (`apiUbahPetugas` mode `pengganti`, alasan `I/S/D` = izin/sakit/dinas)
+**Ganti petugas** (`apiUbahPetugas` mode `pengganti`, alasan `I/S/D/C` = izin/sakit/dinas/cuti)
 - Urutan saran (`kandidat_`): jarak dari tugasnya sendiri (≥3 / 2 / ≤1 pekan) → beban (total − jatah) → jumlah peran itu → tugas terakhir.
+- Kode kehadiran `H/I/S/D/C` (Cuti menggantikan Alpa sejak Des 2026; kode `A` tidak diterima lagi).
 - Alasan otomatis mengisi kehadiran orang yang digantikan. **Alasan hanya untuk ketua/SDM**, tidak dikirim ke halaman anggota (privasi, mis. sakit).
 - Mode `ubah` (tukar jadwal) tidak menyusun ulang pekan lain.
 
@@ -96,6 +99,7 @@ Waktu tiruan pratinjau: env `NOW` (ISO UTC), mis. `NOW=2026-11-05T05:00:00Z` (Ka
 - `google.script.run` tidak bisa mengirim objek `Date`; kirim string `yyyy-mm-dd`.
 - Di Apps Script semua file .gs berbagi satu cakupan global, dimuat berurutan: pakai `var` di Config.gs dan baca lewat `cfg_()` saat runtime (jangan di level atas).
 - Baris baru di sheet tidak ikut format kolom → tanggal tampil `7/23/2027`; `formatTanggal_` memaksa `yyyy-mm-dd`.
+- Kolom `masuk` (sheet Anggota) kosong = dianggap ikut sejak grup mulai → jatahnya besar dan ia tampak "tertinggal" lalu dikejar terus. Anggota yang ditambah langsung di sheet wajib diisi tanggal masuknya (lewat web otomatis terisi).
 - Nama di sheet `Tugas` disimpan sebagai teks nama lengkap. Ganti nama harus lewat `gantiNama_` (Anggota, Tugas, Riwayat, Absensi sekaligus).
 - `const` di Code.gs tidak terlihat sebagai properti konteks vm di tes; uji lewat fungsi.
 - Pemilik membaca jadwal dari pengumuman, bukan dari aplikasi; perubahan pada pekan yang sudah diumumkan = masalah nyata, bukan kosmetik.

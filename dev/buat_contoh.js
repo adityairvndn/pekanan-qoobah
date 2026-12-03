@@ -35,7 +35,7 @@ g.apiLibur(T, 'A', '2026-10-16', true, 'Libur kegiatan kantor');
 const kultum = ['Keutamaan sholat berjamaah', 'Menjaga lisan', 'Sabar dalam bekerja', 'Adab kepada orang tua', 'Pentingnya sedekah', 'Jujur dalam muamalah', 'Menjaga amanah', 'Syukur nikmat'];
 const materi = ['Tafsir Al-Fatihah', 'Fiqih thaharah', 'Sirah: hijrah ke Madinah', 'Akhlak seorang muslim', 'Fiqih sholat jamak & qashar', 'Tazkiyatun nafs', 'Adab menuntut ilmu', 'Muamalah yang halal'];
 const ust = ['Ust. Abdullah', 'Ust. Hamzah'];
-const KD = ['I', 'S', 'D', 'A'];
+const KD = ['I', 'S', 'D', 'C'];
 ['A', 'B'].forEach((gid, gi) => {
   const K = g.apiKelola(T, gid);
   const lewat = K.weeks.filter(w => !w.libur && w.tgl < '2026-11-05');
