@@ -28,6 +28,21 @@ function masuk(g, login = 'ketua_a') { g.tbl_('Pengguna').rows.forEach(u => g.pi
 const pekan = (g, grup, tgl) => g.model_(grup).weeks.find(w => w.tgl === tgl);
 const petugas = (g, grup, tgl) => pekan(g, grup, tgl).tugas.map(t => t.pelaksana);
 const tambahHari = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+/** Keseimbangan peran: selisih terbesar anggota aktif dari bagian adilnya di satu jenis peran (Tilawah 1 & 2 = Tilawah),
+ *  dan persen tugas (mulai `sejak`) yang jenisnya sama dengan tugas orang itu sebelumnya. */
+function keseimbanganPeran(g, M, sejak) {
+  const pj = g.peranOrang_(M), last = {}; let sama = 0, n = 0;
+  const maks = Math.max(...M.members.filter(m => m.status === 'Aktif').map(m => {
+    const p = pj[m.nama.toLowerCase()] || { cnt: {}, exp: {} };
+    return Math.max(0, ...Object.keys(p.exp).map(j => Math.abs(g.lebihJenis_(p, j))));
+  }));
+  M.weeks.filter(w => !w.libur).forEach(w => w.tugas.forEach(t => {
+    const p = t.pelaksana, j = g.jenisPeran_(t.peran); if (!p) return;
+    if (w.tgl >= sejak && last[p]) { n++; if (last[p] === j) sama++; }
+    last[p] = j;
+  }));
+  return { maks, persen: Math.round(100 * sama / n) };
+}
 
 // ======================================================================
 bagian('Keamanan & akses');
@@ -96,6 +111,24 @@ let simpanan; // dipakai bagian berikutnya
   ok(!r5.perubahan || !r5.perubahan.length, 'tukar jadwal (mode ubah) tidak menyusun ulang pekan lain');
   ok(pekan(gs, 'A', '2026-11-20').tugas.map(t => t.pelaksana).join() !== isi, 'tukar jadwal tersimpan');
   simpanan = gs._dump();
+}
+
+// ======================================================================
+bagian('Adil per jenis peran (Tilawah 1 & 2 dihitung satu jenis)');
+{
+  // Kamis 5 Nov, ganti Tilawah 2 pada 20 Nov. Semua calon sama-sama 4 tugas (jatah 4) dan sama-sama berdekatan
+  // (12 anggota / 4 peran), jadi urutannya ditentukan jumlah Tilawah-nya. Versi lama menyarankan orang yang
+  // 3 dari 4 tugasnya Tilawah di urutan 2, karena Tilawah 1 dan Tilawah 2 dihitung terpisah.
+  const g = sistem('2026-11-05T05:00:00Z'), M = g.model_('A');
+  const l = g.kandidat_(M, '2026-11-20', 2), til = c => c.pr.cnt.Tilawah || 0, akhir = l[l.length - 1];
+  const tilawah = nama => M.weeks.filter(w => !w.libur).reduce((s, w) => s + [1, 2].filter(r => w.tugas[r].pelaksana === nama).length, 0);
+  ok(l.length && l.every(c => til(c) === tilawah(c.nama)), 'jumlah Tilawah tiap calon = Tilawah 1 + Tilawah 2');
+  ok(l.every((c, i) => !i || til(l[i - 1]) <= til(c)) && til(l[0]) < til(akhir),
+    'calon diurutkan dari yang paling jarang Tilawah: ' + l.map(til).join(', ') + ' kali (saran: ' + l[0].nama + ')');
+  const sejenis = c => c.alasan.some(a => /^Tugas (sebelumnya|berikutnya|sebelum & sesudahnya) juga Tilawah$/.test(a));
+  ok(l.some(sejenis) && l.every((c, i) => !i || !sejenis(l[i - 1]) || sejenis(c)),
+    'yang tugas sebelum/sesudahnya juga Tilawah ditaruh sesudah yang bukan (' + l.filter(sejenis).map(c => c.nama).join(', ') + ')');
+  ok(akhir.alasan.some(a => /^Peran: MC \d+ · Tilawah \d+ · Kultum \d+; Tilawah adilnya [\d,]+ \(sudah lebih\)$/.test(a)), 'alasan menampilkan jumlah tiap peran dan bagian adilnya');
 }
 
 // ======================================================================
@@ -183,6 +216,9 @@ bagian('Setahun berjalan: tetap adil');
   ok(umumBerubah === 0, 'setelah ' + ganti + ' kali ganti mendadak, jadwal Jumat depan yang sudah diumumkan tidak pernah berubah');
   ok(Math.max(...v) - Math.min(...v) <= 2, 'jumlah tugas setahun tetap rata: ' + Math.min(...v) + '–' + Math.max(...v) + ' kali (termasuk giliran pengganti yang sudah dijadwalkan)');
   ok(rapat === 0, 'tidak ada yang bertugas dua pekan berturut-turut');
+  const kp = keseimbanganPeran(gz, MZ, '2026-11-09');
+  ok(kp.maks <= 1.5, 'peran tiap orang tetap merata: selisih terbesar dari bagian adilnya ' + kp.maks.toFixed(2) + ' tugas');
+  ok(kp.persen <= 15, 'jarang dapat jenis peran yang sama dengan tugas sebelumnya (' + kp.persen + '%; versi lama 23%)');
 }
 
 // ======================================================================
@@ -228,6 +264,9 @@ bagian('Peran baru (Doa) mulai pertemuan terdekat');
   const vd = aktif.map(n => doa[n] || 0);
   ok(Math.max(...vd) - Math.min(...vd) <= 1, 'Doa bergilir merata: ' + Math.min(...vd) + '–' + Math.max(...vd) + ' kali per orang');
   ok(rapat === 0, 'dengan 5 peran pun tidak ada yang bertugas dua pekan berturut-turut');
+  const kp = keseimbanganPeran(gz, MZ, '2026-11-14');
+  ok(kp.maks < 1, 'setahun dengan Doa: tiap jenis peran sesuai bagian adilnya, selisih terbesar ' + kp.maks.toFixed(2) + ' tugas');
+  ok(kp.persen <= 5, 'jenis peran sama dengan tugas sebelumnya hanya ' + kp.persen + '% (versi lama 12%)');
 }
 
 // ======================================================================
@@ -244,6 +283,47 @@ bagian('Kehadiran: Cuti menggantikan Alpa');
   const c = g.apiKandidat(tk, 'A', '2026-11-20', 0)[0].nama;
   g.apiUbahPetugas(tk, 'A', '2026-11-20', 0, c, 'pengganti', 'C');
   ok(g.apiKelola(tk, 'A').weeks.find(x => x.tgl === '2026-11-20').tugas[0].alasan === 'C', 'Cuti bisa jadi alasan ganti petugas');
+}
+
+// ======================================================================
+/** Jalankan skrip Index.html di "browser tiruan" (DOM minimal, tanpa Google) dengan data publik grup, untuk menguji tampilan anggota. */
+function halaman(pub) {
+  const vm = require('vm');
+  const js = fs.readFileSync(path.join(__dirname, '../apps-script/Index.html'), 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1].replace(/<\?!=[\s\S]*?\?>/g, '""');
+  const el = {};
+  const node = () => { const c = new Set(); return { innerHTML: '', textContent: '', value: '', style: {}, dataset: {}, cls: c, addEventListener() {}, remove() {},
+    classList: { add: x => c.add(x), remove: x => c.delete(x), contains: x => c.has(x), toggle: (x, on) => ((on === undefined ? !c.has(x) : on) ? c.add(x) : c.delete(x)) } }; };
+  const document = { querySelector: s => el[s] || (el[s] = node()), querySelectorAll: () => [], createElement: node, body: node() };
+  const ctx = vm.createContext({ document, window: { addEventListener() {}, scrollTo() {} }, setTimeout: () => 0, clearTimeout() {}, console });
+  vm.runInContext(js, ctx);
+  vm.runInContext('S.pub = ' + JSON.stringify(pub) + '; S.grup = S.pub.grup.id;', ctx);
+  return {
+    buka: (v, tab) => { vm.runInContext((tab ? 'S.peranTab = ' + JSON.stringify(tab) + ';' : '') + 'go(' + JSON.stringify(v) + ')', ctx); return el['#main'].innerHTML; },
+    tabTampil: () => !el['#tabs'].cls.has('hide'),
+  };
+}
+
+bagian('Halaman anggota tanpa login: Papan Peran & Cara Kerja');
+{
+  const g = sistem('2026-11-05T05:00:00Z'), pub = g.apiPublik('A'), hal = halaman(pub);
+  const aktif = pub.rekap.filter(r => r.status !== 'Nonaktif');
+  const til = hal.buka('peran', 'Tilawah');
+  ok(hal.tabTampil() && aktif.every(r => til.includes(r.nama + ': ' + (r.perPeran[1] + r.perPeran[2]) + ' kali jadi Tilawah')),
+    'Papan Peran tampil tanpa login; jumlah Tilawah tiap anggota = Tilawah 1 + Tilawah 2');
+  const urut = [...til.matchAll(/: (\d+) kali jadi Tilawah"/g)].map(m => Number(m[1]));
+  ok(urut.length === aktif.length && urut.every((v, i) => !i || urut[i - 1] >= v), 'diurutkan dari yang paling sering: ' + urut.join(', '));
+  const baris = [...hal.buka('peran', 'semua').matchAll(/<td class="l">([^<]+)<\/td>((?:<td>\d+<\/td>)+)<td><b>(\d+)<\/b><\/td>/g)];
+  ok(baris.length === aktif.length && baris.every(m => [...m[2].matchAll(/\d+/g)].reduce((s, x) => s + Number(x[0]), 0) === Number(m[3]) &&
+    Number(m[3]) === aktif.find(r => r.nama === m[1]).sudah), 'tabel "Semua": tiap baris MC + Tilawah + Kultum = total tugas yang sudah dijalankan');
+
+  const cara = hal.buka('cara');
+  ok(hal.tabTampil() && (cara.match(/<span class="no">/g) || []).length === 5 && cara.includes('<b>' + aktif.length + ' anggota aktif</b>') &&
+    cara.includes('Setiap ' + pub.grup.hari + ' ada 4 petugas'), 'Cara Kerja: 5 langkah, memakai jumlah anggota aktif (' + aktif.length + ') dan peran grup ini');
+  ok(cara.includes('aria-label="MC 1 dari 4, Tilawah 2 dari 4, Kultum 1 dari 4"') && cara.includes('class="fun"') && cara.includes('class="mx"'),
+    'Cara Kerja memuat grafik bagian peran, contoh giliran, dan corong saran pengganti');
+  const pubB = g.apiPublik('B'), carB = halaman(pubB).buka('cara');
+  ok(carB.includes('Setiap ' + pubB.grup.hari + ' ada ' + pubB.roles.length + ' petugas') && !carB.includes('dihitung sama-sama'),
+    'grup dengan satu pembaca Tilawah (Grup B) juga tampil benar, tanpa kalimat "Tilawah 1 & 2"');
 }
 
 // ======================================================================

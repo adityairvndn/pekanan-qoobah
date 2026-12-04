@@ -20,7 +20,8 @@
 
 // PEKAN_KE_DEPAN: petugas disusun sekitar 1 bulan (4 pekan) ke depan (diperpanjang tiap Senin).
 // KALENDER_PEKAN: tanggal pertemuan disiapkan setahun ke depan supaya libur bisa ditandai jauh hari.
-const APP = { TZ: 'Asia/Jakarta', SESI_DETIK: 6 * 3600, PEKAN_KE_DEPAN: 4, KALENDER_PEKAN: 52, CACHE_DETIK: 300, STABIL: 0.6 };
+// BERUNTUN: "biaya" jenis peran yang sama dengan tugas sebelumnya, dalam 1/100 tugas (50 = setara kelebihan ½ tugas di peran itu).
+const APP = { TZ: 'Asia/Jakarta', SESI_DETIK: 6 * 3600, PEKAN_KE_DEPAN: 4, KALENDER_PEKAN: 52, CACHE_DETIK: 300, STABIL: 0.6, BERUNTUN: 50 };
 
 /** Pengaturan pribadi tiap pemasangan (link) ada di Config.gs, yang tidak ikut git. Dibaca saat dipakai, bukan saat file dimuat. */
 function cfg_(k) { return (typeof CONFIG !== 'undefined' && CONFIG && CONFIG[k]) || ''; }
@@ -246,13 +247,40 @@ function permutasi_(k) {
   return out;
 }
 
-function susunCore_(weeks, members, seed, k) {
+/* ---------- keadilan per jenis peran: "Tilawah 1" & "Tilawah 2" sama-sama Tilawah ---------- */
+function jenisPeran_(p) { return str_(p).replace(/\s*\d+$/, ''); }
+/** Porsi tiap jenis peran di satu pertemuan, dari slot yang terisi: 4 peran → Tilawah ½, MC & Kultum ¼; 5 peran → Tilawah ⅖, lainnya ⅕. */
+function porsiJenis_(isi, jenis) {
+  const n = isi.filter(Boolean).length, p = {};
+  isi.forEach((x, r) => { if (x) p[jenis[r]] = (p[jenis[r]] || 0) + 1 / n; });
+  return p;
+}
+/** Satu tugas: jumlah jenis itu (cnt) +1, bagian adil tiap jenis (exp) bertambah sebesar porsinya di pertemuan itu. */
+function catatJenis_(s, j, porsi) {
+  s.cnt[j] = (s.cnt[j] || 0) + 1; s.lastJenis = j;
+  Object.keys(porsi).forEach(x => { s.exp[x] = (s.exp[x] || 0) + porsi[x]; });
+}
+/** Kelebihan (+) / kekurangan (−) seseorang di satu jenis peran dibanding bagian adilnya. */
+function lebihJenis_(s, j) { return (s.cnt[j] || 0) - (s.exp[j] || 0); }
+/** Per orang (kunci: nama huruf kecil): jumlah per jenis peran & bagian adilnya, dari seluruh jadwal (lalu dan yang sudah disusun). */
+function peranOrang_(M) {
+  const jenis = M.roles.map(jenisPeran_), out = {};
+  M.weeks.forEach(w => {
+    if (w.libur) return;
+    const isi = w.tugas.map(t => t.pelaksana), po = porsiJenis_(isi, jenis);
+    isi.forEach((n, r) => { if (n) catatJenis_(out[n.toLowerCase()] = out[n.toLowerCase()] || { cnt: {}, exp: {} }, jenis[r], po); });
+  });
+  return out;
+}
+
+function susunCore_(weeks, members, seed, roles) {
+  const k = roles.length, jenis = roles.map(jenisPeran_), penuh = porsiJenis_(roles, jenis);
   const perms = permutasi_(k);
   const st = {}, order = {};
   members.forEach((m, i) => {
     const s = seed[m.nama] || {};
     const hist = Array.from({ length: k }, (_, j) => (s.hist && s.hist[j]) || 0);
-    st[m.nama] = { t: 0, E: 0, f: 1, off: s.offset || 0, rc: Array(k).fill(0), last: s.last != null ? s.last : -1e9, lastRole: s.lastRole != null ? s.lastRole : -1, hist };
+    st[m.nama] = { t: 0, E: 0, f: 1, off: s.offset || 0, cnt: {}, exp: {}, last: s.last != null ? s.last : -1e9, lastJenis: jenis[s.lastRole] || '', hist };
     order[m.nama] = i;
   });
   // Jatah adil tiap orang selama seluruh periode (F) dikurangi tugas yang sudah pasti (pekan lalu, pekan terkunci,
@@ -276,7 +304,8 @@ function susunCore_(weeks, members, seed, k) {
     const d = w.d;
     if (w.libur) { out.push(null); return; }
     if (w.fixed) {
-      w.fixed.forEach((n, r) => { if (st[n]) { const s = st[n]; s.rc[r]++; s.last = d; s.lastRole = r; } });
+      const po = porsiJenis_(w.fixed, jenis);
+      w.fixed.forEach((n, r) => { if (st[n]) { catatJenis_(st[n], jenis[r], po); st[n].last = d; } });
       out.push(w.fixed.slice()); return;
     }
     const act = members.filter(m => anggotaAktif_(m, w.tgl)).map(m => m.nama);
@@ -289,14 +318,15 @@ function susunCore_(weeks, members, seed, k) {
     el.sort((a, b) => { const x = key(a), y = key(b); for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; });
     const ch = el.slice(0, k);
     if (ch.length < k) { out.push(null); return; }
+    // peran: tiap orang ke jenis yang paling kurang dari bagian adilnya; hindari jenis yang sama dengan tugas sebelumnya
     let best = null, bc = null;
     perms.forEach(p => {
       let c = 0;
-      ch.forEach((n, i) => { const r = p[i], s = st[n]; c += s.rc[r] * 100 + (s.lastRole === r ? 10 : 0) + s.hist[r] - (lama[r] === n ? 150 : 0); });
-      if (bc === null || c < bc) { best = p; bc = c; }
+      ch.forEach((n, i) => { const r = p[i], s = st[n], j = jenis[r]; c += lebihJenis_(s, j) * 100 + (s.lastJenis === j ? APP.BERUNTUN : 0) + s.hist[r] - (lama[r] === n ? 150 : 0); });
+      if (bc === null || c < bc - 1e-9) { best = p; bc = c; }
     });
     const res = Array(k).fill(null);
-    ch.forEach((n, i) => { const r = best[i]; res[r] = n; const s = st[n]; s.t++; s.rc[r]++; s.last = d; s.lastRole = r; });
+    ch.forEach((n, i) => { const r = best[i]; res[r] = n; const s = st[n]; s.t++; catatJenis_(s, jenis[r], penuh); s.last = d; });
     out.push(res);
   });
   return out;
@@ -329,7 +359,6 @@ function seedRiwayat_(grupId) {
 function susunUlang_(grupId, dari, oleh, tetapTgl) {
   return kunciTulis_(() => {
     const M = model_(grupId);
-    const k = M.roles.length;
     // pastikan baris pekanan (kalender) tersedia setahun ke depan
     const tp = tbl_(T.PEKANAN);
     const ada = {}; M.weeks.forEach(w => { ada[w.tgl] = true; });
@@ -349,7 +378,7 @@ function susunUlang_(grupId, dari, oleh, tetapTgl) {
       return { tgl: w.tgl, d: hariKe_(w.tgl), libur: w.libur, fixed, prev, _tetap: tetap, _ikut: ikut };
     });
     const wsSusun = ws.filter(w => w._ikut);
-    const hasil = susunCore_(wsSusun, M2.members, seedRiwayat_(grupId), k);
+    const hasil = susunCore_(wsSusun, M2.members, seedRiwayat_(grupId), M2.roles);
     const plan = {}; wsSusun.forEach((w, i) => { plan[w.tgl] = hasil[i]; });
     const tt = tbl_(T.TUGAS);
     const ubahTgl = {};
@@ -487,9 +516,11 @@ function perpanjangJadwalOtomatis() {
 /**
  * Urutan calon pengganti untuk satu peran di satu pekan. Prioritas:
  *  1. jarak ke tugasnya sendiri: paling aman tidak bertugas 3 pekan sebelum & sesudahnya
- *  2. jumlah tugasnya paling sedikit dibanding jatah adilnya (sejak masuk grup sampai ujung jadwal)
- *  3. paling jarang memegang peran ini
- *  4. paling lama tidak bertugas
+ *  2. tugas sebelum/sesudahnya bukan jenis peran yang sama (Tilawah 1 & 2 satu jenis): tidak "Tilawah lagi"
+ *  3. paling kurang dibanding bagian adilnya: (total tugas − jatah) + (jumlah jenis peran ini − bagian adilnya),
+ *     sejak masuk grup sampai ujung jadwal
+ *  4. paling sedikit kelebihan di jenis peran ini
+ *  5. paling lama tidak bertugas
  * Penggantian lama TIDAK dihitung dua kali: kelebihan/kekurangan tugas akibat penggantian sudah tercermin di
  * jumlah tugas, dan dikompensasi oleh penyusun jadwal (saat jadwal disusun ulang atau diperpanjang).
  * Yang terjadwal di pekan itu (termasuk yang berhalangan) dan anggota tidak aktif tidak ditampilkan.
@@ -507,15 +538,15 @@ function kandidat_(M, tgl, urut) {
   urut = (urut === undefined || urut === null || urut === '') ? -1 : Number(urut);
   const d0 = hariKe_(tgl);
   // jatah adil tiap orang sejak masuk grup sampai ujung jadwal (tiap pekan: tugas yang terisi ÷ anggota aktif)
-  const jatah = {}, peranN = {};
-  M.members.forEach(m => { jatah[m.id] = 0; peranN[m.id] = 0; });
+  const jatah = {};
+  M.members.forEach(m => { jatah[m.id] = 0; });
   M.weeks.forEach(wk => {
     const isi = wk.tugas.filter(t => t.pelaksana).length;
     if (wk.libur || !isi) return; // pekan yang petugasnya belum disusun tidak dihitung
     const akt = M.members.filter(m => anggotaAktif_(m, wk.tgl));
     akt.forEach(m => { jatah[m.id] += isi / akt.length; });
-    if (urut >= 0) { const t = wk.tugas[urut]; const m = t && M.members.find(x => sama_(x.nama, t.pelaksana)); if (m) peranN[m.id]++; }
   });
+  const J = urut >= 0 ? jenisPeran_(M.roles[urut]) : '', pj = peranOrang_(M);
   const rek = rekap_(M);
   const list = M.members.map((m, idx) => {
     const x = rek.find(r => r.id === m.id);
@@ -524,24 +555,27 @@ function kandidat_(M, tgl, urut) {
     const jarakPekan = Math.min(seb ? (d0 - hariKe_(seb.tgl)) / 7 : 99, ses ? (hariKe_(ses.tgl) - d0) / 7 : 99);
     const terjadwal = w.tugas.some(t => sama_(t.pelaksana, m.nama) || sama_(t.rencana, m.nama));
     const beban = x.total - jatah[m.id];
+    const pr = pj[m.nama.toLowerCase()] || { cnt: {}, exp: {} }, lebih = J ? lebihJenis_(pr, J) : 0;
+    const samaSeb = !!(J && seb && jenisPeran_(seb.peran) === J), samaSes = !!(J && ses && jenisPeran_(ses.peran) === J);
     return { nama: m.nama, saldo: x.saldo, total: x.total, saldoAwal: x.saldoAwal, jatah: Math.round(jatah[m.id]), jatahPas: jatah[m.id],
-      dekat: jarakPekan <= 1 ? 1 : 0, jarakPekan, sebelum: seb, sesudah: ses, peran: peranN[m.id], terakhir: seb ? seb.tgl : '',
+      dekat: jarakPekan <= 1 ? 1 : 0, jarakPekan, sebelum: seb, sesudah: ses, pr, lebih, samaSeb, samaSes, terakhir: seb ? seb.tgl : '',
       terjadwal, aktif: anggotaAktif_(m, tgl), idx, beban,
-      key: [jarakPekan >= 3 ? 0 : jarakPekan >= 2 ? 1 : 2, Math.round(beban * 10), peranN[m.id], seb ? seb.tgl : '0000', idx] };
+      key: [jarakPekan >= 3 ? 0 : jarakPekan >= 2 ? 1 : 2, samaSeb + samaSes, Math.round((beban + lebih) * 10), Math.round(lebih * 10), seb ? seb.tgl : '0000', idx] };
   }).filter(c => c.aktif && !c.terjadwal);
   list.sort((a, b) => { for (let j = 0; j < a.key.length; j++) if (a.key[j] !== b.key[j]) return a.key[j] < b.key[j] ? -1 : 1; return 0; });
-  const namaPeran = urut >= 0 ? M.roles[urut] : '';
-  const rata = list.length ? list.reduce((s0, c) => s0 + c.jatahPas, 0) / list.length : 0;
-  const rataPeran = list.length ? list.reduce((s0, c) => s0 + c.peran, 0) / list.length : 0;
+  const semuaJenis = M.roles.map(jenisPeran_).filter((x, j, a) => a.indexOf(x) === j);
   const koma = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
+  const kapan = t => t ? tglPendek_(t.tgl) + ' jadi ' + t.peran : '-';
   list.forEach(c => {
     const al = [];
-    const sb = c.sebelum ? tglPendek_(c.sebelum.tgl) : '-', ss = c.sesudah ? tglPendek_(c.sesudah.tgl) : '-';
+    const sb = kapan(c.sebelum), ss = kapan(c.sesudah);
     if (c.jarakPekan >= 3) al.push('Aman: tidak bertugas 3 pekan sebelum & sesudahnya (terakhir ' + sb + ', berikutnya ' + ss + ')');
     else if (c.jarakPekan >= 2) al.push('Cukup aman: tugas terdekatnya 2 pekan dari tanggal ini (terakhir ' + sb + ', berikutnya ' + ss + ')');
     else al.push('Kurang ideal: bertugas juga ' + (c.sebelum && d0 - hariKe_(c.sebelum.tgl) <= 7 ? 'pekan sebelumnya (' + sb + ')' : 'pekan berikutnya (' + ss + ')'));
+    if (c.samaSeb || c.samaSes) al.push('Tugas ' + (c.samaSeb && c.samaSes ? 'sebelum & sesudahnya' : c.samaSeb ? 'sebelumnya' : 'berikutnya') + ' juga ' + J);
     al.push('Total tugasnya ' + c.total + ' kali; jatah adilnya ' + koma(c.jatahPas) + (c.beban <= -0.5 ? ' (masih kurang)' : c.beban >= 0.5 ? ' (sudah lebih)' : ''));
-    if (namaPeran) al.push((c.peran ? c.peran + ' kali' : 'Belum pernah') + ' jadi ' + namaPeran + ' (rata-rata ' + koma(rataPeran) + ')');
+    if (J) al.push('Peran: ' + semuaJenis.map(f => f + ' ' + (c.pr.cnt[f] || 0)).join(' · ') + '; ' + J + ' adilnya ' + koma(c.pr.exp[J] || 0) +
+      (c.lebih <= -0.5 ? ' (masih kurang)' : c.lebih >= 0.5 ? ' (sudah lebih)' : ''));
     c.alasan = al;
   });
   return list;

@@ -14,6 +14,10 @@ Bahasa: UI, pesan, komentar kode, dan jawaban ke pemilik dalam **Bahasa Indonesi
   Fungsi yang dipanggil halaman web semuanya berawalan `api…` (lewat `google.script.run`). Helper internal berakhiran `_`.
 - **Satu halaman web** (`apps-script/Index.html`): HTML+CSS+JS jadi satu, ramah HP, UI ringkas 14px.
   Disajikan sebagai template (`doGet` → `createTemplateFromFile`), satu-satunya scriptlet: `LINK_SPREADSHEET`.
+  Tab anggota (tanpa login, `setTabs`): Beranda, Jadwal, Jumlah Tugas, **Peran** (`VIEWS.peran`: papan peringkat per jenis peran dari `rekap.perPeran`, Tilawah 1+2 digabung),
+  Catatan Acara, **Cara Kerja** (`VIEWS.cara`: aturan penjadwalan untuk orang awam, dengan gambar & grafik contoh).
+  Warna peran tetap di `WARNA_PERAN` (MC biru, Tilawah hijau, Kultum ungu, Doa oranye; lolos validator buta warna untuk urutan bersebelahan, selalu disertai nama peran).
+  **Cara Kerja menjelaskan aturan bisnis di bawah dengan bahasa awam: ubah aturan = ubah juga teksnya.**
 - **Pengaturan pribadi** di `apps-script/Config.gs` (`var CONFIG = { LINK_SPREADSHEET, LINK_INFO }`), **tidak ikut git**.
   Contohnya `config/Config.example.gs`. Code.gs membacanya lewat `cfg_('KUNCI')` saat dipakai (bukan saat file dimuat).
 - Peran akun: anggota (tanpa login, hanya lihat), `KETUA` (grupnya sendiri), `SDM` (lihat semua grup, tidak bisa ubah), `ADMIN`.
@@ -26,7 +30,7 @@ Bahasa: UI, pesan, komentar kode, dan jawaban ke pemilik dalam **Bahasa Indonesi
 | Tabel & utilitas | `tbl_`, `simpanBaris_`, `tambahBaris_`, `tulisUlang_`, `formatTanggal_`, `ymd_`, `tambahHari_` |
 | Model | `model_(grupId)` → `{grup, roles, members, weeks[{tgl, libur, kunci, tugas[{peran, rencana, pengganti, alasan, pelaksana}], absen, catatan}]}` |
 | Tilawah | `HALAMAN` (awal tiap halaman mushaf Madinah, 604 hlm), `bacaanHalaman_`, `hitungTilawah_` |
-| Penyusun jadwal | `susunCore_` (inti adil), `susunUlang_`, `perpanjangJadwalOtomatis`, `rapikanCakrawala_` |
+| Penyusun jadwal | `susunCore_` (inti adil), `susunUlang_`, `perpanjangJadwalOtomatis`, `rapikanCakrawala_`; per jenis peran: `jenisPeran_`, `porsiJenis_`, `peranOrang_`, `lebihJenis_` |
 | Batas pengumuman | `batasDiumumkan_`, `dariAman_`, `sudahDiumumkan_` |
 | Pengganti | `kandidat_` (urutan saran), `apiKandidat`, `apiUbahPetugas` |
 | Teks WA | `teksPengumuman_` (H-1), `teksPerubahan_` (ralat), `teksLaporan_` (laporan SDM), `footerInfo_` |
@@ -40,7 +44,8 @@ Bahasa: UI, pesan, komentar kode, dan jawaban ke pemilik dalam **Bahasa Indonesi
 - Tugas yang sudah pasti (pekan lalu, pekan dikunci, pekan yang ada penggantinya) dikurangkan dari jatah; sisanya disebar merata ke pekan yang masih disusun → yang tertinggal dikejar pelan-pelan, bukan ditumpuk.
 - Jatah pekan yang sudah pasti = tugas yang benar-benar terisi ÷ anggota aktif (pekan sebelum ada Doa tetap 4 tugas, bukan 5). Sama di `susunCore_` dan `kandidat_`.
 - Peran baru: tambah di ujung kolom `peran` sheet Grup → isi slot kosong pekan yang sudah diumumkan lewat Ganti Petugas ("Isi petugas", mode `ubah`) → Susun ulang mulai `dariAman_()`. Slot kosong di pekan yang sudah diumumkan tidak diisi otomatis.
-- `susunCore_`: target `E` ditambah **sebelum** memilih (pernah jadi bug), pilih berdasarkan `t − E`, jeda minimal 21 hari (cadangan 14), peran digilir lewat biaya permutasi. `APP.STABIL` (0.6): bila sama-sama adil, petugas yang sudah terjadwal dipertahankan → perubahan sedikit.
+- `susunCore_`: target `E` ditambah **sebelum** memilih (pernah jadi bug), pilih berdasarkan `t − E`, jeda minimal 21 hari (cadangan 14), peran dibagi lewat biaya permutasi (lihat "adil per jenis peran"). `APP.STABIL` (0.6): bila sama-sama adil, petugas yang sudah terjadwal dipertahankan → perubahan sedikit.
+- **Adil per jenis peran** (Des 2026, permintaan pemilik): Tilawah 1 & 2 = satu jenis (`jenisPeran_`: angka di ujung nama dibuang). Bagian adil tiap jenis = porsinya di pertemuan yang ia jalani (5 peran: Tilawah ⅖, MC/Kultum/Doa ⅕; sebelum Doa: Tilawah ½, MC/Kultum ¼), lihat `peranOrang_`. Biaya permutasi: (jumlah jenis − bagian adil) × 100 + `APP.BERUNTUN` (50) bila sama dengan jenis tugas sebelumnya − 150 bila tetap di slot lamanya. Pemicu: 4 Des 2026 pengganti Tilawah disarankan ke orang yang Tilawah-nya sudah lebih dan tugas terakhirnya Tilawah. Simulasi setahun data asli (5 seed): orang×jenis yang meleset ≥1 tugas 30 → 14, jenis sama berturut-turut 12% → 6%, tugas bergeser per penggantian tetap ±4,4, "rapat" (<14 hari) tidak berubah. Pasang kode tidak mengubah jadwal yang sudah tersusun (stabilitas); berlaku untuk saran pengganti & pekan baru.
 - Yang menggantikan dihitung sudah bertugas; yang digantikan dapat giliran lagi (otomatis lewat penyeimbangan, bukan "utang").
 - Batas matematis: jeda 3 pekan butuh anggota aktif > 3 × jumlah peran. 12 anggota / 4 peran = tanpa ruang (pengganti pasti berdekatan); 16 anggota / 4 peran aman. 16 anggota / 5 peran (sejak Doa) nyaris tanpa ruang: jeda tetap 3 pekan, tetapi yang tertinggal mengejar sangat pelan. Des 2026: opsi "yang tertinggal boleh jeda 2 pekan" sudah disimulasikan dan **ditolak pemilik** (yang tertinggal biasanya karena sering dinas; jadwal rapat malah sering diganti lagi). Jangan usulkan lagi tanpa alasan baru.
 
@@ -55,7 +60,7 @@ Bahasa: UI, pesan, komentar kode, dan jawaban ke pemilik dalam **Bahasa Indonesi
 - Bila petugas pekan yang sudah diumumkan berganti → `res.ralat` berisi teks "📢 PERUBAHAN PETUGAS" siap kirim ke grup WA.
 
 **Ganti petugas** (`apiUbahPetugas` mode `pengganti`, alasan `I/S/D/C` = izin/sakit/dinas/cuti)
-- Urutan saran (`kandidat_`): jarak dari tugasnya sendiri (≥3 / 2 / ≤1 pekan) → beban (total − jatah) → jumlah peran itu → tugas terakhir.
+- Urutan saran (`kandidat_`): jarak dari tugasnya sendiri (≥3 / 2 / ≤1 pekan) → jumlah tugas sebelum/sesudahnya yang sejenis (0/1/2) → (total − jatah) + (jumlah jenis peran ini − bagian adilnya) → kelebihan jenis itu → tugas terakhir. "Sejenis" sengaja kriteria tegas, bukan bobot: dengan bobot ½, orang yang kurang 1,3 tugas tetap disarankan "Tilawah lagi" (kasus 4 Des). Alasan menampilkan "Tugas sebelumnya juga Tilawah" dan "Peran: MC x · Tilawah y · Kultum z · Doa w; Tilawah adilnya …".
 - Kode kehadiran `H/I/S/D/C` (Cuti menggantikan Alpa sejak Des 2026; kode `A` tidak diterima lagi).
 - Alasan otomatis mengisi kehadiran orang yang digantikan. **Alasan hanya untuk ketua/SDM**, tidak dikirim ke halaman anggota (privasi, mis. sakit).
 - Mode `ubah` (tukar jadwal) tidak menyusun ulang pekan lain.
@@ -85,6 +90,7 @@ npx clasp push           # kirim apps-script/ ke proyek Apps Script (perlu .clas
 ```
 Waktu tiruan pratinjau: env `NOW` (ISO UTC), mis. `NOW=2026-11-05T05:00:00Z` (Kamis 12.00 WIB).
 `dev/fakegas.js` meniru SpreadsheetApp, CacheService, PropertiesService, LockService, Utilities di Node (vm) — cukup untuk Code.gs, tidak untuk UI/menu spreadsheet.
+Tampilan anggota diuji lewat `halaman(pub)` di `tests/test.js`: skrip Index.html dijalankan dengan DOM tiruan, lalu isi `#main` diperiksa.
 
 ## Deploy
 1. `npm test` lulus.

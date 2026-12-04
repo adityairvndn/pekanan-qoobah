@@ -147,6 +147,63 @@
   details.lalu{margin-top:12px} details.lalu summary{cursor:pointer;font-weight:700;color:var(--green);font-size:13px}
   .twobtn{display:flex;gap:8px} .twobtn .btn{margin:0!important}
   .hide{display:none!important}
+  /* ---------- Papan Peran ---------- */
+  .pseg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+  .pseg button{display:inline-flex;align-items:center;gap:6px;min-height:36px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font-weight:700;font-size:13px;cursor:pointer}
+  .pseg button.on{border-color:var(--green);background:var(--green-soft);color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none;vertical-align:middle}
+  .lbr{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(64px,34%) 34px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid #EEEBE3}
+  .lbr:first-of-type{border-top:0}
+  .lbr .rk{font-weight:800;color:var(--muted);text-align:center;font-size:13px}
+  .lbr .nm{font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+  .lbr .br{height:14px} .lbr .br i{display:block;height:14px;border-radius:0 4px 4px 0}
+  .lbr .v{font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+  .lbr.saya,table.rep tr.saya td{background:#FFF7CC}
+  table.pt td{font-variant-numeric:tabular-nums} table.pt tfoot td{font-weight:800;background:#F7F5EF}
+  /* ---------- Cara Kerja (untuk semua umur: huruf lebih besar, gambar sederhana) ---------- */
+  .cara{font-size:15px;line-height:1.55}
+  .cara h2{font-size:19px} .cara h3{font-size:17px;margin:0;line-height:1.3} .cara p{margin:8px 0}
+  .lk{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .lk .no{width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+  .cap{font-size:13px;font-weight:700;color:var(--muted);margin:10px 0 6px}
+  .seats{display:flex;gap:10px 6px;flex-wrap:wrap;justify-content:center;margin:8px 0 4px}
+  .seat{width:54px;text-align:center}
+  .seat .ava{position:relative;width:48px;height:48px;margin:0 auto 4px}
+  .seat .bg{position:absolute;inset:0;border-radius:50%;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+  .seat .bg svg{width:40px;height:40px}
+  .seat .em{position:absolute;right:-7px;top:-5px;font-size:16px;line-height:1;background:#fff;border-radius:50%;padding:3px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+  .seat .r{font-size:11.5px;font-weight:700;line-height:1.2}
+  .mx{display:grid;grid-template-columns:26px repeat(9,minmax(0,1fr));gap:6px 2px;align-items:center;justify-items:center}
+  .mx .h{font-size:11px;font-weight:700;color:var(--muted)}
+  .mx .p{width:24px;height:24px;border-radius:50%;background:#E9E7E1;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center}
+  .dt{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid #D3CDBF;background:#fff}
+  .dt.on{background:var(--green);border-color:var(--green)}
+  .leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);margin-top:8px;align-items:center}
+  .leg span{display:inline-flex;align-items:center;gap:6px} .leg .dt{width:12px;height:12px}
+  .jr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#fff;border:1.5px solid var(--line);font-weight:700;font-size:13px}
+  .jr .ar,.flow .ar{color:var(--muted);font-weight:800}
+  .jrk{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+  .sbar{display:flex;gap:2px;height:28px}
+  .sbar span{display:flex;align-items:center;padding:0 8px;border-radius:4px;font-weight:800;font-size:13px;min-width:0}
+  .flow{display:flex;gap:4px;align-items:stretch}
+  .flow > div{flex:1;background:#F7F5EF;border-radius:10px;padding:8px 6px;text-align:center;font-size:12.5px;line-height:1.3}
+  .flow b,.strip b{display:block;font-size:13px}
+  .flow .em,.strip .em{display:block;font-size:22px;line-height:1.25}
+  .flow .ar{align-self:center}
+  .strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin-top:10px}
+  .strip > div{border-radius:10px;padding:8px 6px;text-align:center;font-size:12.5px;line-height:1.3;border:1px solid var(--line)}
+  .strip .k{background:var(--green-soft);border-color:#BFDCC8} .strip .u{background:var(--amber-soft);border-color:#F1CE9A}
+  .strip .e{background:var(--blue-soft);border-color:#C9D6EA} .strip .n{background:#F1EFE9;color:var(--muted)}
+  .langkah{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}
+  .langkah > div{display:flex;gap:10px;align-items:flex-start;background:#F7F5EF;border-radius:10px;padding:8px 10px}
+  .langkah .em{font-size:22px;line-height:1.25}
+  .fun{display:flex;flex-direction:column;align-items:center;gap:2px;margin:6px 0 10px}
+  .fun .st{width:100%;text-align:center} .fun .ar{color:var(--muted);font-size:12px}
+  .fun .bar{height:24px;border-radius:4px;margin:0 auto;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;min-width:44px}
+  .fun .t{font-size:13px;margin-top:2px;line-height:1.3}
+  .fun .t0{background:#86BC9A;color:#0B0B0B} .fun .t1{background:#4F9168;color:#0B0B0B} .fun .t2{background:#2A7347;color:#fff} .fun .t3{background:#14532D;color:#fff}
+  .lain{margin:6px 0 0;padding:0;list-style:none} .lain li{display:flex;gap:10px;padding:7px 0;border-top:1px solid #EEEBE3} .lain li:first-child{border-top:0} .lain .em{font-size:20px;line-height:1.3;width:28px;flex:none;text-align:center}
   @media print{
     .top,.tabs,.noprint,.back,.help,.savebar{display:none!important}
     body{background:#fff;font-size:11px} main{padding:0;max-width:none} .card{border:0;padding:0;margin:0 0 10px}
@@ -169,7 +226,9 @@
   <button data-v="pekan"><span class="em">🏠</span>Beranda</button>
   <button data-v="jadwal"><span class="em">📅</span>Jadwal</button>
   <button data-v="rekap"><span class="em">📊</span>Jumlah Tugas</button>
+  <button data-v="peran"><span class="em">🏅</span>Peran</button>
   <button data-v="kegiatan"><span class="em">📖</span>Catatan Acara</button>
+  <button data-v="cara"><span class="em">❓</span>Cara Kerja</button>
 </nav>
 <div class="savebar hide" id="savebar"></div>
 <div class="banner" id="banner"></div>
@@ -266,7 +325,7 @@ function header(){
   $('#hActs').innerHTML = a;
 }
 function setTabs(v){
-  const pub = ['pekan','jadwal','rekap','kegiatan'].indexOf(v) >= 0;
+  const pub = ['pekan','jadwal','rekap','peran','kegiatan','cara'].indexOf(v) >= 0;
   $('#tabs').classList.toggle('hide', !pub || !S.pub);
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
 }
@@ -383,6 +442,81 @@ const VIEWS = {
         '<div style="margin-top:6px">🕌 <b>Materi ustadz</b>'+(w.ustadz ? ' ('+esc(w.ustadz)+')' : '')+': '+esc(w.materi_tema || 'belum dicatat')+'</div>'+
         (w.hadir ? '<div class="muted small" style="margin-top:6px">👥 '+w.hadir+' orang hadir</div>' : '')+'</div>';
     }).join('');
+    $('#main').innerHTML = h;
+  },
+
+  /* Papan peran: berapa kali tiap anggota sudah jadi MC / Tilawah / Kultum / Doa (Tilawah 1 & 2 digabung) */
+  peran(){
+    if (!S.pub) return muatGrup(S.grup);
+    const P = S.pub, J = jenisList(P.roles), rows = hitungPeran(P), ganda = J.filter(x => x.n > 1);
+    const tab = S.peranTab === 'semua' || J.some(x => x.j === S.peranTab) ? S.peranTab : J[0].j;
+    const sejak = P.grup.mulai ? tglPendek(P.grup.mulai) : 'awal';
+    const saya = n => n === S.nama ? ' saya' : '';
+    let h = help('Cara membaca halaman ini', ['Pilih peran di bawah, atau <b>Semua</b> untuk tabel lengkap.',
+      'Angka = sudah berapa kali orang itu bertugas sebagai peran tersebut, sejak '+esc(sejak)+' sampai hari ini.']
+      .concat(ganda.map(x => esc(x.j)+' diisi '+x.n+' orang tiap pertemuan, jadi angkanya memang lebih besar dari peran lain.'))
+      .concat(['Anggota yang baru bergabung tentu angkanya masih kecil. Jadwal berikutnya otomatis menyeimbangkan peran tiap orang.',
+        'Pilih nama Anda di menu <b>Jadwal</b>, baris Anda akan ditandai kuning.']));
+    h += '<div class="card"><h2>🏅 Papan Peran</h2><div class="muted small">Berapa kali tiap anggota sudah jadi '+J.map(x => esc(x.j)).join(', ')+'.'+
+      ganda.map(x => ' '+P.roles.filter(p => jenisPeran(p) === x.j).map(esc).join(' dan ')+' dihitung sama-sama '+esc(x.j)+'.').join('')+'</div></div>';
+    h += '<div class="pseg" role="group" aria-label="Pilih peran">'+J.map(x => '<button data-t="'+esc(x.j)+'" class="'+(tab === x.j ? 'on' : '')+'" aria-pressed="'+(tab === x.j)+'">'+
+      '<i class="sw" style="background:'+warnaPeran(x.j)+'"></i>'+esc(x.j)+'</button>').join('')+
+      '<button data-t="semua" class="'+(tab === 'semua' ? 'on' : '')+'" aria-pressed="'+(tab === 'semua')+'">Semua</button></div>';
+    if (!rows.length) h += '<div class="card muted">Belum ada anggota aktif.</div>';
+    else if (tab === 'semua') {
+      const rata = j => rows.reduce((s, r) => s + (j ? r.c[j] : r.sudah), 0) / rows.length;
+      h += '<div class="card scroll" style="padding:8px"><table class="rep pt"><thead><tr><th class="l">Nama</th>'+
+        J.map(x => '<th><i class="sw" style="background:'+warnaPeran(x.j)+'"></i> '+esc(x.j)+'</th>').join('')+'<th>Total</th></tr></thead><tbody>'+
+        rows.slice().sort((a, b) => a.nama.localeCompare(b.nama)).map(r => '<tr class="'+saya(r.nama)+'"><td class="l">'+esc(r.nama)+'</td>'+
+          J.map(x => '<td>'+r.c[x.j]+'</td>').join('')+'<td><b>'+r.sudah+'</b></td></tr>').join('')+
+        '</tbody><tfoot><tr><td class="l">Rata-rata</td>'+J.map(x => '<td>'+koma1(rata(x.j))+'</td>').join('')+'<td>'+koma1(rata(''))+'</td></tr></tfoot></table></div>';
+    } else {
+      const j = tab, list = rows.slice().sort((a, b) => b.c[j] - a.c[j] || a.nama.localeCompare(b.nama));
+      const maks = Math.max(1, ...list.map(r => r.c[j])), rata = list.reduce((s, r) => s + r.c[j], 0) / list.length;
+      h += '<div class="card"><div class="row" style="margin-bottom:4px"><b style="font-size:15px">'+(EMOJI_PERAN[j] || '⭐')+' '+esc(j)+'</b>'+
+        '<span class="muted small">rata-rata '+koma1(rata)+' kali per orang</span></div>'+
+        list.map(r => { const v = r.c[j], rk = 1 + list.filter(x => x.c[j] > v).length;
+          return '<div class="lbr'+saya(r.nama)+'" title="'+esc(r.nama)+': '+v+' kali jadi '+esc(j)+'"><span class="rk">'+rk+'</span><span class="nm">'+esc(r.nama)+'</span>'+
+            '<span class="br"><i style="width:'+(v / maks * 100)+'%;background:'+warnaPeran(j)+'"></i></span><span class="v">'+v+'×</span></div>'; }).join('')+'</div>';
+    }
+    h += '<div class="muted small" style="text-align:center">Ingin tahu bagaimana peran dibagi? <a href="#" onclick="go(\'cara\');return false">Lihat Cara Kerja</a></div>';
+    $('#main').innerHTML = h;
+    document.querySelectorAll('.pseg button').forEach(b => b.onclick = () => { S.peranTab = b.dataset.t; VIEWS.peran(); });
+  },
+
+  /* Cara kerja penentuan petugas, untuk semua umur: bahasa sehari-hari + gambar + grafik contoh */
+  cara(){
+    if (!S.pub) return muatGrup(S.grup);
+    const P = S.pub, J = jenisList(P.roles), k = P.roles.length, hari = P.grup.hari || 'Jumat';
+    const n = P.rekap.filter(r => r.status !== 'Nonaktif').length, tiap = Math.max(1, Math.round(n / k)), ganda = J.filter(x => x.n > 1);
+    const lk = (no, judul) => '<div class="lk"><span class="no">'+no+'</span><h3>'+judul+'</h3></div>';
+    let h = '<div class="cara"><div class="card"><h2>Bagaimana petugas ditentukan?</h2>'+
+      '<p>Jadwal petugas disusun oleh aplikasi dengan <b>aturan yang sama untuk semua anggota, termasuk ketua</b>. Tidak ada yang dipilih karena suka atau tidak suka.</p>'+
+      '<p class="muted" style="margin-bottom:0">Berikut penjelasannya dalam 5 langkah sederhana.</p></div>';
+    h += '<div class="card">'+lk(1, 'Setiap '+esc(hari)+' ada '+k+' petugas')+kursiPetugas(P.roles)+
+      '<p>Grup ini punya <b>'+n+' anggota aktif</b>. Karena setiap pertemuan butuh '+k+' orang, tiap anggota kebagian bertugas <b>sekitar '+tiap+' pekan sekali</b>.</p></div>';
+    h += '<div class="card">'+lk(2, 'Giliran dibagi rata')+matriksContoh()+
+      '<p>Aplikasi mencatat berapa kali tiap orang sudah bertugas. Yang <b>paling sedikit</b> didahulukan di jadwal berikutnya, jadi jumlahnya selalu hampir sama.</p>'+
+      '<p>Sesudah bertugas, Anda <b>istirahat dulu minimal 2 pekan</b> (kalau memungkinkan), supaya tidak bertugas berdekatan.</p>'+
+      '<p class="muted small" style="margin-bottom:0">Anggota baru dihitung sejak tanggal bergabung, jadi tidak punya "utang" tugas dari sebelum ia masuk.</p></div>';
+    h += '<div class="card">'+lk(3, 'Perannya juga bergantian')+urutanContoh(J, tiap)+segmenPeran(J, k)+
+      ganda.map(x => '<p>'+esc(x.j)+' diisi '+x.n+' orang tiap pertemuan, jadi wajar kalau '+esc(x.j)+' paling sering. '+
+        P.roles.filter(p => jenisPeran(p) === x.j).map(esc).join(' dan ')+' dihitung sama-sama '+esc(x.j)+'.</p>').join('')+
+      '<p>Aplikasi memberi peran yang <b>paling jarang</b> dipegang orang itu, dan <b>menghindari peran yang sama dua kali berturut-turut</b>.</p>'+
+      '<button class="btn light" onclick="go(\'peran\')">🏅 Lihat jumlah peran tiap anggota</button></div>';
+    h += '<div class="card">'+lk(4, 'Diumumkan dulu, baru bertugas')+alurUmum(hari)+stripJadwal(hari)+
+      '<p>Jadwal disusun sekitar <b>1 bulan ke depan</b> dan ditambah otomatis <b>tiap Senin</b>.</p>'+
+      '<p style="margin-bottom:0">Jadwal yang <b>sudah diumumkan tidak diubah</b> oleh aplikasi. Yang belum diumumkan masih bisa bergeser sedikit kalau ada yang berhalangan, ada libur, atau ada anggota baru.</p></div>';
+    h += '<div class="card">'+lk(5, 'Kalau Anda berhalangan')+langkahIzin()+corongPengganti(n, k)+
+      '<p>Ketua tetap boleh memilih orang lain kalau ada pertimbangan lain, misalnya orangnya tidak hadir hari itu.</p>'+
+      '<div class="ok-box" style="font-weight:600;font-size:14px">⚖️ Yang menggantikan dihitung sudah bertugas. Yang digantikan akan mendapat giliran lagi nanti. Jumlahnya kembali seimbang dengan sendirinya.</div>'+
+      '<p class="muted small" style="margin-bottom:0">🔐 Alasan berhalangan (izin, sakit, dinas, cuti) hanya dicatat untuk pengurus, tidak ditampilkan di halaman anggota.</p></div>';
+    h += '<div class="card"><h3>Hal lain</h3><ul class="lain">'+
+      '<li><span class="em">👋</span><span><b>Anggota baru</b> mulai ikut giliran sejak tanggal bergabung, dimasukkan pelan-pelan.</span></li>'+
+      '<li><span class="em">🚪</span><span><b>Anggota yang keluar</b> otomatis tidak dijadwalkan lagi.</span></li>'+
+      '<li><span class="em">🏖️</span><span><b>Libur</b>: kalau pertemuan diliburkan, hari itu tidak ada petugas dan jadwal sesudahnya menyesuaikan.</span></li></ul></div>';
+    h += '<div class="card"><p style="margin-top:0">Ingin melihat angkanya sendiri?</p><div class="twobtn"><button class="btn light" onclick="go(\'peran\')">🏅 Peran</button>'+
+      '<button class="btn light" onclick="go(\'rekap\')">📊 Jumlah Tugas</button></div><p class="muted small" style="margin-bottom:0">Ada pertanyaan? Silakan tanyakan ke ketua grup.</p></div></div>';
     $('#main').innerHTML = h;
   },
 
@@ -673,7 +807,7 @@ function pilihPengganti(w, k, setelah){
           '<button class="choice'+(mode==='ubah'?' on':'')+'" data-m="ubah"><span class="t">'+(mode==='ubah'?'🔘':'⚪')+' Tidak, hanya tukar jadwal</span><span class="d">Sudah sepakat bertukar. Jadwal lain tidak diubah.</span></button>')+
           '<div style="height:4px"></div><button class="btn" id="pOk">✓ Simpan: '+esc(c.nama)+' jadi '+esc(t.peran)+'</button>';
         h += '<button class="btn light" id="pAll">'+(semua ? 'Tutup daftar ▴' : 'Pilih orang lain ▾')+'</button>';
-        if (semua) h += '<div style="margin-top:12px"><div class="hint" style="margin:0 0 8px">Diurutkan dari: paling jauh dari tugasnya sendiri, lalu jumlah tugas paling sedikit dibanding jatahnya, lalu paling jarang jadi '+esc(t.peran)+'.</div>'+list.map((x, i) => '<button class="choice'+(x.nama===pilih?' on':'')+'" data-n="'+esc(x.nama)+'"><span class="t">'+(x.nama===pilih?'🔘':'⚪')+' '+esc(x.nama)+
+        if (semua) h += '<div style="margin-top:12px"><div class="hint" style="margin:0 0 8px">Diurutkan dari: paling jauh dari tugasnya sendiri, lalu yang tugas sebelum/sesudahnya bukan '+esc(t.peran.replace(/\s*\d+$/, ''))+', lalu yang paling kurang dari bagian adilnya (jumlah tugas & jumlah jadi '+esc(t.peran.replace(/\s*\d+$/, ''))+').</div>'+list.map((x, i) => '<button class="choice'+(x.nama===pilih?' on':'')+'" data-n="'+esc(x.nama)+'"><span class="t">'+(x.nama===pilih?'🔘':'⚪')+' '+esc(x.nama)+
           (i === 0 ? ' <span class="pill p-green">Disarankan</span>' : '')+'</span><span class="d">'+esc(x.alasan.join(' · '))+'</span></button>').join('')+'</div>';
       }
       if (t.asli) h += '<button class="btn outline" id="pBack" style="margin-top:12px">Kembalikan ke '+esc(t.asli)+' (batal diganti)</button>';
@@ -930,6 +1064,87 @@ function mingguCard(w){
   return '<div class="card"><div style="font-weight:800;font-size:15px;margin-bottom:8px">'+esc(w.tanggal)+'</div>'+(w.keterangan ? '<div class="note" style="margin-bottom:8px">'+esc(w.keterangan)+'</div>' : '')+
     '<div class="gridroles">'+w.tugas.map(t => '<div><span class="r">'+esc(t.peran)+(t.asli?' (pengganti)':'')+'</span><span class="n">'+hl(t.nama)+'</span></div>').join('')+'</div></div>';
 }
+/* ====================== papan peran & cara kerja ====================== */
+// Warna tetap per jenis peran: urutan MC–Tilawah–Kultum–Doa lolos uji buta warna untuk warna yang bersebelahan.
+// MC (biru) & Kultum (ungu) mirip bila tidak bersebelahan, jadi warna selalu disertai nama peran.
+const WARNA_PERAN = { MC: '#2563eb', Tilawah: '#15803d', Kultum: '#7c3aed', Doa: '#ea580c' };
+const EMOJI_PERAN = { MC: '🎤', Tilawah: '📖', Kultum: '🗣️', Doa: '🤲' };
+const jenisPeran = p => String(p).replace(/\s*\d+$/, ''); // "Tilawah 1" & "Tilawah 2" = Tilawah (sama dengan jenisPeran_ di Code.gs)
+const warnaPeran = j => WARNA_PERAN[j] || '#6B7280';
+const tintaPeran = j => j === 'Doa' ? '#0B0B0B' : '#FFFFFF'; // teks di atas blok warna: di atas oranye pakai tinta gelap
+const rgbaHex = (hex, a) => 'rgba(' + [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',') + ',' + a + ')';
+const koma1 = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
+/** Jenis peran berurutan + jumlah slotnya: MC, Tilawah 1, Tilawah 2, Kultum, Doa → MC 1 · Tilawah 2 · Kultum 1 · Doa 1. */
+function jenisList(roles){ const o = []; roles.forEach(p => { const j = jenisPeran(p), x = o.find(y => y.j === j); if (x) x.n++; else o.push({ j, n: 1 }); }); return o; }
+/** Anggota aktif: berapa kali sudah bertugas per jenis peran (dari rekap perPeran, tugas yang sudah dijalankan). */
+function hitungPeran(P){
+  const J = jenisList(P.roles);
+  return P.rekap.filter(r => r.status !== 'Nonaktif').map(r => {
+    const c = {}; J.forEach(x => { c[x.j] = 0; });
+    P.roles.forEach((p, k) => { c[jenisPeran(p)] += (r.perPeran || [])[k] || 0; });
+    return { nama: r.nama, c, sudah: r.sudah };
+  });
+}
+const orangSvg = c => '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="15" r="7.5" fill="'+c+'"/><path d="M5 40c0-9 6.7-14.5 15-14.5S35 31 35 40z" fill="'+c+'"/></svg>';
+/** Gambar: kursi petugas satu pertemuan (orang + emoji peran + nama peran). */
+function kursiPetugas(roles){
+  return '<div class="seats" role="img" aria-label="Petugas tiap pertemuan: '+esc(roles.join(', '))+'">'+roles.map(p => { const j = jenisPeran(p), c = warnaPeran(j);
+    return '<div class="seat"><div class="ava"><div class="bg" style="background:'+rgbaHex(c, .13)+'">'+orangSvg(c)+'</div><span class="em">'+(EMOJI_PERAN[j] || '⭐')+'</span></div>'+
+      '<div class="r">'+esc(p)+'</div></div>'; }).join('')+'</div>';
+}
+/** Grafik contoh: 6 anggota, 2 petugas tiap pekan → tiap orang bertugas tiap 3 pekan (2 pekan istirahat). */
+function matriksContoh(){
+  const orang = ['A', 'B', 'C', 'D', 'E', 'F'], pekan = 9;
+  let g = '<span></span>' + Array.from({ length: pekan }, (_, i) => '<span class="h">'+(i + 1)+'</span>').join('');
+  orang.forEach((o, r) => { g += '<span class="p">'+o+'</span>' + Array.from({ length: pekan }, (_, w) => '<span class="dt'+(w % 3 === Math.floor(r / 2) ? ' on' : '')+'"></span>').join(''); });
+  return '<div class="cap">Contoh sederhana: 6 anggota (A–F), 2 petugas tiap pekan, selama 9 pekan</div>'+
+    '<div class="mx" role="img" aria-label="Contoh: tiap anggota bertugas 3 kali dalam 9 pekan, selalu dengan 2 pekan istirahat di antaranya">'+g+'</div>'+
+    '<div class="leg"><span><i class="dt on"></i>bertugas</span><span><i class="dt"></i>istirahat</span><span>angka di atas = pekan ke-</span></div>';
+}
+/** Gambar: contoh urutan peran satu orang, tanpa peran yang sama berturut-turut. */
+function urutanContoh(J, tiap){
+  const seq = J.map(x => x.j);
+  J.forEach(x => { for (let i = 1; i < x.n; i++) seq.splice(Math.min(seq.lastIndexOf(x.j) + 2, seq.length), 0, x.j); });
+  return '<div class="cap">Contoh urutan tugas seseorang (± '+tiap+' pekan di antara tiap tugas)</div><div class="jr">'+
+    seq.map((j, i) => '<span class="jrk">'+(i ? '<span class="ar">→</span>' : '')+'<span class="chip"><i class="sw" style="background:'+warnaPeran(j)+'"></i>'+(EMOJI_PERAN[j] || '')+' '+esc(j)+'</span></span>').join('')+'</div>';
+}
+/** Grafik: dari setiap k tugas, berapa yang idealnya jadi tiap peran (segmented bar + legenda). */
+function segmenPeran(J, k){
+  const ket = J.map(x => x.j + ' ' + x.n + ' dari ' + k).join(', ');
+  return '<div class="cap">Dari setiap '+k+' tugas seseorang, idealnya:</div><div class="sbar" role="img" aria-label="'+esc(ket)+'">'+
+    J.map(x => '<span style="flex:'+x.n+';background:'+warnaPeran(x.j)+';color:'+tintaPeran(x.j)+'" title="'+esc(x.j+': '+x.n+' dari '+k+' tugas')+'">'+x.n+'×</span>').join('')+'</div>'+
+    '<div class="leg">'+J.map(x => '<span><i class="sw" style="background:'+warnaPeran(x.j)+'"></i>'+esc(x.j)+' '+x.n+'×</span>').join('')+'</div>';
+}
+/** Gambar: alur pengumuman tiap pekan. */
+function alurUmum(hari){
+  const kotak = (em, b, t) => '<div><span class="em">'+em+'</span><b>'+b+'</b>'+t+'</div>';
+  return '<div class="flow" role="img" aria-label="Selesai acara, petugas pertemuan depan diumumkan. Sehari sebelumnya diingatkan lagi. Lalu bertugas.">'+
+    kotak('📣', esc(hari)+', selesai acara', 'petugas '+esc(hari)+' depan diumumkan')+'<span class="ar">→</span>'+
+    kotak('🔔', 'Sehari sebelumnya', 'diingatkan lagi di grup')+'<span class="ar">→</span>'+kotak('✅', esc(hari)+' depan', 'petugas bertugas')+'</div>';
+}
+/** Gambar: jadwal beberapa pekan ke depan, mana yang sudah dikunci dan mana yang masih bisa bergeser. */
+function stripJadwal(hari){
+  const b = (c, em, j, t) => '<div class="'+c+'"><span class="em">'+em+'</span><b>'+j+'</b>'+t+'</div>';
+  return '<div class="strip">'+b('k', '🔒', esc(hari)+' ini', 'sudah diumumkan')+b('u', '📣', esc(hari)+' depan', 'diumumkan saat acara')+
+    b('e', '✏️', '2 pekan lagi', 'sudah tersusun')+b('e', '✏️', '3 pekan lagi', 'sudah tersusun')+b('n', '🗓️', 'Sesudahnya', 'disusun tiap Senin')+'</div>'+
+    '<div class="leg"><span>🔒 tidak diubah</span><span>✏️ masih bisa bergeser sedikit</span></div>';
+}
+/** Gambar: apa yang terjadi kalau berhalangan. */
+function langkahIzin(){
+  const l = (em, b, t) => '<div><span class="em">'+em+'</span><div><b>'+b+'</b><br>'+t+'</div></div>';
+  return '<div class="langkah">'+l('📱', 'Kabari ketua', 'secepatnya, paling lambat sehari sebelumnya.')+l('🔍', 'Ketua mencari pengganti', 'dibantu saran dari aplikasi (lihat di bawah).')+
+    l('📣', 'Perubahan dikabarkan', 'kalau jadwalnya sudah diumumkan, ketua mengirim ralat ke grup.')+'</div>';
+}
+/** Grafik corong (angka contoh): bagaimana aplikasi menyaring calon pengganti. */
+function corongPengganti(n, k){
+  const a = Math.max(n - k, 4), b = Math.max(3, Math.round(a * .55)), c = Math.max(2, Math.round(a * .35));
+  const tahap = [[a, 'anggota yang tidak bertugas hari itu'], [b, 'tidak sedang bertugas di dekat tanggal itu'],
+    [c, 'tugas sebelum &amp; sesudahnya bukan peran yang sama'], [1, '<b>disarankan:</b> yang paling sedikit tugasnya dibanding bagiannya']];
+  return '<div class="cap">Cara aplikasi memilih saran pengganti (angka contoh):</div>'+
+    '<div class="fun" role="img" aria-label="Dari '+a+' anggota, disaring menjadi '+b+', lalu '+c+', lalu 1 orang yang disarankan">'+
+    tahap.map((t, i) => '<div class="st"><div class="bar t'+i+'" style="width:'+Math.max(14, t[0] / a * 100)+'%">'+t[0]+(i === 3 ? ' ✅' : '')+'</div><div class="t">'+t[1]+'</div></div>').join('<div class="ar">▼</div>')+'</div>';
+}
+
 (function start(){
   header();
   if (S.grup) { S.view = 'pekan'; muatGrup(S.grup); } else go('pilihGrup');
