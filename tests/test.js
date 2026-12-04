@@ -300,6 +300,7 @@ function halaman(pub) {
   return {
     buka: (v, tab) => { vm.runInContext((tab ? 'S.peranTab = ' + JSON.stringify(tab) + ';' : '') + 'go(' + JSON.stringify(v) + ')', ctx); return el['#main'].innerHTML; },
     tabTampil: () => !el['#tabs'].cls.has('hide'),
+    jalan: kode => vm.runInContext(kode, ctx),
   };
 }
 
@@ -312,9 +313,33 @@ bagian('Halaman anggota tanpa login: Papan Peran & Cara Kerja');
     'Papan Peran tampil tanpa login; jumlah Tilawah tiap anggota = Tilawah 1 + Tilawah 2');
   const urut = [...til.matchAll(/: (\d+) kali jadi Tilawah"/g)].map(m => Number(m[1]));
   ok(urut.length === aktif.length && urut.every((v, i) => !i || urut[i - 1] >= v), 'diurutkan dari yang paling sering: ' + urut.join(', '));
-  const baris = [...hal.buka('peran', 'semua').matchAll(/<td class="l">([^<]+)<\/td>((?:<td>\d+<\/td>)+)<td><b>(\d+)<\/b><\/td>/g)];
+  const semua = hal.buka('peran', 'semua');
+  const baris = [...semua.matchAll(/<td class="l"><button type="button" class="nmb" data-n="[^"]*" aria-expanded="false">([^<]+)<\/button><\/td>((?:<td>\d+<\/td>)+)<td><b>(\d+)<\/b><\/td>/g)];
   ok(baris.length === aktif.length && baris.every(m => [...m[2].matchAll(/\d+/g)].reduce((s, x) => s + Number(x[0]), 0) === Number(m[3]) &&
     Number(m[3]) === aktif.find(r => r.nama === m[1]).sudah), 'tabel "Semua": tiap baris MC + Tilawah + Kultum = total tugas yang sudah dijalankan');
+
+  ok((til.match(/<button type="button" class="lbr[^"]*" data-n="/g) || []).length === aktif.length && (semua.match(/class="nmb" data-n="/g) || []).length === aktif.length &&
+    [til, semua].every(x => x.includes('<div class="tip">👆 Tekan nama untuk melihat tanggal')),
+    'tiap nama di papan & tabel "Semua" bisa ditekan (tombol), dengan petunjuk yang selalu terlihat di atasnya');
+  const det = JSON.parse(hal.jalan(`JSON.stringify(hitungPeran(S.pub).map(r => {
+    const d = tugasOrang(S.pub, r.nama), rk = S.pub.rekap.find(x => x.nama === r.nama), per = {};
+    d.sudah.forEach(t => { per[jenisPeran(t.peran)] = (per[jenisPeran(t.peran)] || 0) + 1; });
+    return { cocok: d.sudah.length === rk.sudah && d.sudah.length + d.nanti.length === rk.total && Object.keys(r.c).every(j => (per[j] || 0) === r.c[j]),
+      urut: d.sudah.every((t, i) => !i || d.sudah[i - 1].tgl > t.tgl) && d.nanti.every((t, i) => !i || d.nanti[i - 1].tgl < t.tgl) };
+  }))`));
+  ok(det.length === aktif.length && det.every(x => x.cocok && x.urut),
+    'tekan nama: jumlah tanggal = angka di papan (per peran & total), terbaru di atas, jadwal berikutnya urut maju');
+  const contoh = aktif.find(r => r.sudah > 0 && r.sisa > 0), dc = JSON.parse(hal.jalan('JSON.stringify(tugasOrang(S.pub, ' + JSON.stringify(contoh.nama) + '))'));
+  const htm = hal.jalan('tugasOrangHtml(S.pub, ' + JSON.stringify(contoh.nama) + ')');
+  ok((htm.match(/<li>/g) || []).length === contoh.total && htm.includes('Sudah bertugas <b>' + contoh.sudah + ' kali</b> (MC ') && htm.includes('Jadwal berikutnya:') &&
+    htm.includes('<span class="tg">' + hal.jalan('tglPendek(' + JSON.stringify(dc.sudah[0].tgl) + ')') + '</span>'),
+    'daftar ' + contoh.nama + ': ' + contoh.sudah + ' tanggal sudah + ' + contoh.sisa + ' jadwal berikutnya, lengkap dengan peran');
+  const g2 = sistem('2026-11-05T05:00:00Z'), tk2 = masuk(g2), asli2 = pekan(g2, 'A', '2026-11-20').tugas[0].pelaksana;
+  const calon = g2.apiKandidat(tk2, 'A', '2026-11-20', 0)[0].nama;
+  g2.apiUbahPetugas(tk2, 'A', '2026-11-20', 0, calon, 'pengganti', 'S');
+  const pub2 = g2.apiPublik('A'), htm2 = halaman(pub2).jalan('tugasOrangHtml(S.pub, ' + JSON.stringify(calon) + ')');
+  ok(htm2.includes('menggantikan ' + asli2) && !/sakit/i.test(htm2) && !JSON.stringify(pub2).includes('"alasan"'),
+    'pengganti tampil "menggantikan …" tanpa alasan (sakit tidak dikirim ke halaman anggota)');
 
   const cara = hal.buka('cara');
   ok(hal.tabTampil() && (cara.match(/<span class="no">/g) || []).length === 5 && cara.includes('<b>' + aktif.length + ' anggota aktif</b>') &&

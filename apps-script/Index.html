@@ -160,6 +160,19 @@
   .lbr .v{font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
   .lbr.saya,table.rep tr.saya td{background:#FFF7CC}
   table.pt td{font-variant-numeric:tabular-nums} table.pt tfoot td{font-weight:800;background:#F7F5EF}
+  /* tekan nama → daftar tanggal tugasnya */
+  button.lbr{width:100%;background:none;border:0;border-top:1px solid #EEEBE3;font:inherit;color:inherit;text-align:left;cursor:pointer}
+  .nmb{background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;text-align:left;cursor:pointer}
+  .tip{background:var(--blue-soft);color:var(--blue);border-radius:9px;padding:7px 10px;font-size:13px;font-weight:600;margin:0 0 10px}
+  .lbr .nm::after,.nmb::after{content:'\00a0▾';color:var(--green);font-weight:700;font-size:13px} /* \00a0: panah tidak turun sendirian ke baris baru */
+  .lbr[aria-expanded="true"] .nm::after,.nmb[aria-expanded="true"]::after{content:'\00a0▴'}
+  .pdet{margin:0 0 8px 30px;padding:6px 10px;background:#F7F5EF;border-radius:8px;font-size:13px;text-align:left}
+  .pdet ul{list-style:none;margin:2px 0 6px;padding:0}
+  .pdet li{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:4px 0;border-top:1px solid #E6E1D6}
+  .pdet li:first-child{border-top:0}
+  .pdet .tg{min-width:86px;font-weight:700;font-variant-numeric:tabular-nums}
+  .pdet .pr{display:inline-flex;align-items:center;gap:6px}
+  table.pt tr.det td{padding:4px} table.pt .pdet{margin:0}
   /* ---------- Cara Kerja (untuk semua umur: huruf lebih besar, gambar sederhana) ---------- */
   .cara{font-size:15px;line-height:1.55}
   .cara h2{font-size:19px} .cara h3{font-size:17px;margin:0;line-height:1.3} .cara p{margin:8px 0}
@@ -453,7 +466,8 @@ const VIEWS = {
     const sejak = P.grup.mulai ? tglPendek(P.grup.mulai) : 'awal';
     const saya = n => n === S.nama ? ' saya' : '';
     let h = help('Cara membaca halaman ini', ['Pilih peran di bawah, atau <b>Semua</b> untuk tabel lengkap.',
-      'Angka = sudah berapa kali orang itu bertugas sebagai peran tersebut, sejak '+esc(sejak)+' sampai hari ini.']
+      'Angka = sudah berapa kali orang itu bertugas sebagai peran tersebut, sejak '+esc(sejak)+' sampai hari ini.',
+      'Tekan <b>nama</b> seseorang untuk melihat tanggal-tanggal tugasnya. Tekan lagi untuk menutup.']
       .concat(ganda.map(x => esc(x.j)+' diisi '+x.n+' orang tiap pertemuan, jadi angkanya memang lebih besar dari peran lain.'))
       .concat(['Anggota yang baru bergabung tentu angkanya masih kecil. Jadwal berikutnya otomatis menyeimbangkan peran tiap orang.',
         'Pilih nama Anda di menu <b>Jadwal</b>, baris Anda akan ditandai kuning.']));
@@ -462,12 +476,13 @@ const VIEWS = {
     h += '<div class="pseg" role="group" aria-label="Pilih peran">'+J.map(x => '<button data-t="'+esc(x.j)+'" class="'+(tab === x.j ? 'on' : '')+'" aria-pressed="'+(tab === x.j)+'">'+
       '<i class="sw" style="background:'+warnaPeran(x.j)+'"></i>'+esc(x.j)+'</button>').join('')+
       '<button data-t="semua" class="'+(tab === 'semua' ? 'on' : '')+'" aria-pressed="'+(tab === 'semua')+'">Semua</button></div>';
+    if (rows.length) h += '<div class="tip">👆 Tekan nama untuk melihat tanggal berapa saja ia bertugas.</div>';
     if (!rows.length) h += '<div class="card muted">Belum ada anggota aktif.</div>';
     else if (tab === 'semua') {
       const rata = j => rows.reduce((s, r) => s + (j ? r.c[j] : r.sudah), 0) / rows.length;
       h += '<div class="card scroll" style="padding:8px"><table class="rep pt"><thead><tr><th class="l">Nama</th>'+
         J.map(x => '<th><i class="sw" style="background:'+warnaPeran(x.j)+'"></i> '+esc(x.j)+'</th>').join('')+'<th>Total</th></tr></thead><tbody>'+
-        rows.slice().sort((a, b) => a.nama.localeCompare(b.nama)).map(r => '<tr class="'+saya(r.nama)+'"><td class="l">'+esc(r.nama)+'</td>'+
+        rows.slice().sort((a, b) => a.nama.localeCompare(b.nama)).map(r => '<tr class="'+saya(r.nama)+'"><td class="l"><button type="button" class="nmb" data-n="'+esc(r.nama)+'" aria-expanded="false">'+esc(r.nama)+'</button></td>'+
           J.map(x => '<td>'+r.c[x.j]+'</td>').join('')+'<td><b>'+r.sudah+'</b></td></tr>').join('')+
         '</tbody><tfoot><tr><td class="l">Rata-rata</td>'+J.map(x => '<td>'+koma1(rata(x.j))+'</td>').join('')+'<td>'+koma1(rata(''))+'</td></tr></tfoot></table></div>';
     } else {
@@ -476,12 +491,13 @@ const VIEWS = {
       h += '<div class="card"><div class="row" style="margin-bottom:4px"><b style="font-size:15px">'+(EMOJI_PERAN[j] || '⭐')+' '+esc(j)+'</b>'+
         '<span class="muted small">rata-rata '+koma1(rata)+' kali per orang</span></div>'+
         list.map(r => { const v = r.c[j], rk = 1 + list.filter(x => x.c[j] > v).length;
-          return '<div class="lbr'+saya(r.nama)+'" title="'+esc(r.nama)+': '+v+' kali jadi '+esc(j)+'"><span class="rk">'+rk+'</span><span class="nm">'+esc(r.nama)+'</span>'+
-            '<span class="br"><i style="width:'+(v / maks * 100)+'%;background:'+warnaPeran(j)+'"></i></span><span class="v">'+v+'×</span></div>'; }).join('')+'</div>';
+          return '<button type="button" class="lbr'+saya(r.nama)+'" data-n="'+esc(r.nama)+'" aria-expanded="false" title="'+esc(r.nama)+': '+v+' kali jadi '+esc(j)+'"><span class="rk">'+rk+'</span><span class="nm">'+esc(r.nama)+'</span>'+
+            '<span class="br"><i style="width:'+(v / maks * 100)+'%;background:'+warnaPeran(j)+'"></i></span><span class="v">'+v+'×</span></button>'; }).join('')+'</div>';
     }
     h += '<div class="muted small" style="text-align:center">Ingin tahu bagaimana peran dibagi? <a href="#" onclick="go(\'cara\');return false">Lihat Cara Kerja</a></div>';
     $('#main').innerHTML = h;
     document.querySelectorAll('.pseg button').forEach(b => b.onclick = () => { S.peranTab = b.dataset.t; VIEWS.peran(); });
+    document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => bukaTugasOrang(b));
   },
 
   /* Cara kerja penentuan petugas, untuk semua umur: bahasa sehari-hari + gambar + grafik contoh */
@@ -1084,6 +1100,30 @@ function hitungPeran(P){
     P.roles.forEach((p, k) => { c[jenisPeran(p)] += (r.perPeran || [])[k] || 0; });
     return { nama: r.nama, c, sudah: r.sudah };
   });
+}
+/** Tugas satu anggota dari data publik: yang sudah dijalankan (terbaru dulu) dan yang sudah dijadwalkan.
+ *  Aturannya sama dengan rekap_ di Code.gs (pekan libur dilewati, hari ini dihitung sudah), jadi jumlahnya = angka di Papan Peran. */
+function tugasOrang(P, nama){
+  const n = String(nama).trim().toLowerCase(), sudah = [], nanti = [];
+  P.weeks.forEach(w => { if (!w.libur) w.tugas.forEach(t => { if (String(t.nama || '').trim().toLowerCase() === n) (w.tgl <= P.hariIni ? sudah : nanti).push({ tgl: w.tgl, peran: t.peran, asli: t.asli }); }); });
+  return { sudah: sudah.reverse(), nanti };
+}
+function tugasOrangHtml(P, nama){
+  const d = tugasOrang(P, nama);
+  const li = x => '<li><span class="tg">'+esc(tglPendek(x.tgl))+'</span><span class="pr"><i class="sw" style="background:'+warnaPeran(jenisPeran(x.peran))+'"></i>'+esc(x.peran)+'</span>'+
+    (x.asli ? '<span class="note">menggantikan '+esc(x.asli)+'</span>' : '')+'</li>';
+  const per = jenisList(P.roles).map(x => esc(x.j)+' '+d.sudah.filter(t => jenisPeran(t.peran) === x.j).length).join(' · ');
+  return '<div class="pdet det"><div class="muted small">'+(d.sudah.length ? 'Sudah bertugas <b>'+d.sudah.length+' kali</b> ('+per+'):' : 'Belum pernah bertugas.')+'</div>'+
+    (d.sudah.length ? '<ul>'+d.sudah.map(li).join('')+'</ul>' : '')+
+    (d.nanti.length ? '<div class="muted small">Jadwal berikutnya:</div><ul>'+d.nanti.map(li).join('')+'</ul>' : '')+'</div>';
+}
+/** Tekan nama di Papan Peran: buka/tutup daftar tanggal tugasnya tepat di bawah barisnya (baris tabel atau baris papan). */
+function bukaTugasOrang(b){
+  const row = b.closest('tr') || b, nx = row.nextElementSibling, buka = b.getAttribute('aria-expanded') !== 'true';
+  if (nx && nx.classList.contains('det')) nx.remove();
+  b.setAttribute('aria-expanded', String(buka));
+  if (buka) row.insertAdjacentHTML('afterend', row.tagName === 'TR'
+    ? '<tr class="det"><td colspan="'+row.cells.length+'">'+tugasOrangHtml(S.pub, b.dataset.n)+'</td></tr>' : tugasOrangHtml(S.pub, b.dataset.n));
 }
 const orangSvg = c => '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="15" r="7.5" fill="'+c+'"/><path d="M5 40c0-9 6.7-14.5 15-14.5S35 31 35 40z" fill="'+c+'"/></svg>';
 /** Gambar: kursi petugas satu pertemuan (orang + emoji peran + nama peran). */

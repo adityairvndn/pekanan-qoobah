@@ -20,7 +20,7 @@ http.createServer((req, res) => {
     }); return;
   }
   const html = fs.readFileSync(path.join(__dirname, '../apps-script/Index.html'), 'utf8')
-    .replace('<script>\n/* ====================== dasar', shim + '\n<script>\n/* ====================== dasar')
+    .replace(/<script>\r?\n\/\* =+ dasar/, m => shim + '\n' + m) // \r?: di Windows git (autocrlf) menyimpan Index.html dengan CRLF
     .replace(/<\?!=\s*JSON\.stringify\(linkSheet \|\| ''\)\s*\?>/, JSON.stringify(g.cfg_('LINK_SPREADSHEET'))); // seperti doGet() di Apps Script
   res.setHeader('content-type', 'text/html'); res.end(html);
 }).listen(process.env.PORT || 8099, () => console.log('Pratinjau: http://localhost:' + (process.env.PORT || 8099) + '  (PIN demo: 123456)'));

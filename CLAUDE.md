@@ -14,7 +14,7 @@ Bahasa: UI, pesan, komentar kode, dan jawaban ke pemilik dalam **Bahasa Indonesi
   Fungsi yang dipanggil halaman web semuanya berawalan `api…` (lewat `google.script.run`). Helper internal berakhiran `_`.
 - **Satu halaman web** (`apps-script/Index.html`): HTML+CSS+JS jadi satu, ramah HP, UI ringkas 14px.
   Disajikan sebagai template (`doGet` → `createTemplateFromFile`), satu-satunya scriptlet: `LINK_SPREADSHEET`.
-  Tab anggota (tanpa login, `setTabs`): Beranda, Jadwal, Jumlah Tugas, **Peran** (`VIEWS.peran`: papan peringkat per jenis peran dari `rekap.perPeran`, Tilawah 1+2 digabung),
+  Tab anggota (tanpa login, `setTabs`): Beranda, Jadwal, Jumlah Tugas, **Peran** (`VIEWS.peran`: papan peringkat per jenis peran dari `rekap.perPeran`, Tilawah 1+2 digabung; tekan nama → daftar tanggal tugasnya lewat `tugasOrang`, aturan hitungnya sama dengan `rekap_`),
   Catatan Acara, **Cara Kerja** (`VIEWS.cara`: aturan penjadwalan untuk orang awam, dengan gambar & grafik contoh).
   Warna peran tetap di `WARNA_PERAN` (MC biru, Tilawah hijau, Kultum ungu, Doa oranye; lolos validator buta warna untuk urutan bersebelahan, selalu disertai nama peran).
   **Cara Kerja menjelaskan aturan bisnis di bawah dengan bahasa awam: ubah aturan = ubah juga teksnya.**
@@ -109,6 +109,7 @@ Tampilan anggota diuji lewat `halaman(pub)` di `tests/test.js`: skrip Index.html
 - Nama di sheet `Tugas` disimpan sebagai teks nama lengkap. Ganti nama harus lewat `gantiNama_` (Anggota, Tugas, Riwayat, Absensi sekaligus).
 - `const` di Code.gs tidak terlihat sebagai properti konteks vm di tes; uji lewat fungsi.
 - Pemilik membaca jadwal dari pengumuman, bukan dari aplikasi; perubahan pada pekan yang sudah diumumkan = masalah nyata, bukan kosmetik.
+- Laptop pemilik: Windows dengan `core.autocrlf=true`, jadi file yang disentuh git ber-CRLF. Kode yang mencari teks di Index.html/Code.gs harus memakai `\r?\n` (Des 2026: `dev/server.js` gagal menyisipkan jembatan, `npm run dev` selalu "Tidak terhubung ke server").
 
 ## Cara kerja dengan pemilik
 - Tunjukkan dampak ke jadwal nyata (berapa tugas bergeser, pekan mana) sebelum/ sesudah perubahan aturan; pakai `npm run dev:live` / `_private/db_live.json` untuk simulasi, jangan pernah tulis balik ke spreadsheet.
