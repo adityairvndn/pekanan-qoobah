@@ -360,6 +360,9 @@ bagian('Penjaga kode');
   ok(!salah.length, 'isian formulir dibaca SEBELUM layar berganti ke "memuat" (baris bermasalah: ' + (salah.join(', ') || '-') + ')');
   const kode = fs.readFileSync(path.join(__dirname, '../apps-script/Code.gs'), 'utf8') + idx.join('\n');
   ok(!/docs\.google\.com\/spreadsheets\/d\/[\w-]{20,}|s\.id\//.test(kode), 'tidak ada link pribadi di Code.gs/Index.html (taruh di apps-script/Config.gs)');
+  const og = fs.readFileSync(path.join(__dirname, '../docs/index.html'), 'utf8');
+  ok(/og:image" content="https:\/\/[^"]+\/og\.jpg"/.test(og) && fs.existsSync(path.join(__dirname, '../docs/og.jpg')), 'halaman perantara GitHub Pages punya og:image');
+  ok(!/macros\/s\/[\w-]{20,}|s\.id\/|docs\.google\.com\/spreadsheets\/d\/[\w-]{20,}/.test(og), 'halaman perantara tidak memuat link aplikasi/spreadsheet asli (ID dibawa link s.id)');
 }
 
 console.log('\n' + lulus + ' lulus, ' + gagal + ' gagal');
